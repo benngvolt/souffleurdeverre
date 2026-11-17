@@ -4,6 +4,8 @@ import {
   sanitizeHtml,
   matchBiographies,
   escapeHtml,
+  htmlToText,
+  groupProductionRows,
 } from './dossierData';
 
 /* État de l'éditeur de dossier.
@@ -72,6 +74,32 @@ export function planLayoutChange(page, layout) {
   const slots = filled.map(({ slot }) => slot);
   while (slots.length < count) slots.push(emptyPhotoSlot());
   return { needsChoice: false, slots };
+}
+
+/* ----------------------------------
+   Page « Infos et distribution » : contenu par défaut (repris du projet) et lignes modifiables
+---------------------------------- */
+
+export function newGenericRow(overrides = {}) {
+  return { id: newPageId('row'), label: '', value: '', gap: false, ...overrides };
+}
+
+/* Contenu de la page à partir des données du projet : distribution, durée, puis production
+   (chaque fonction de production n'est écrite qu'une fois). Sert au départ et au « réinitialiser ». */
+export function buildGenericDefaults(project) {
+  const artists = project.artistsList || [];
+
+  const rows = [
+    ...artists.map((artist) => ({ label: artist.artistFunction || '', value: artist.artistName || '', gap: false })),
+    ...(project.duration ? [{ label: 'Durée', value: project.duration, gap: true }] : []),
+    ...groupProductionRows(project.productionList).map((row, index) => ({ ...row, gap: index === 0 })),
+  ];
+
+  return {
+    title: project.title || '',
+    tagline: project.moreInfos ? htmlToText(project.moreInfos) : '',
+    rows: rows.map((row) => newGenericRow(row)),
+  };
 }
 
 /* ----------------------------------
@@ -200,6 +228,7 @@ export async function buildInitialState(project, biographies) {
 
   return {
     cover: { imageUrl: mainImage ? mainImage.imageUrl : '', x: 50, y: 50 },
+    generic: buildGenericDefaults(project),
     middle,
     teamOrder: matchBiographies(project, biographies).map((biography) => biography._id),
   };
@@ -224,6 +253,9 @@ export function dossierReducer(state, action) {
 
     case 'setCover':
       return { ...state, cover: { ...state.cover, ...action.patch } };
+
+    case 'setGeneric':
+      return { ...state, generic: { ...state.generic, ...action.patch } };
 
     case 'addPage': {
       const middle = [...state.middle];
@@ -282,6 +314,11 @@ export function serializeDraft(state, name) {
   return {
     name,
     cover: { imageUrl: state.cover.imageUrl, x: state.cover.x, y: state.cover.y },
+    generic: {
+      title: state.generic.title,
+      tagline: state.generic.tagline,
+      rows: state.generic.rows.map((row) => ({ label: row.label, value: row.value, gap: Boolean(row.gap) })),
+    },
     middle: state.middle.map((page) =>
       page.type === 'photos'
         ? {
@@ -346,5 +383,14 @@ export function buildStateFromDraft(draft, project, biographies) {
     );
   }
 
-  return { state: { cover, middle, teamOrder }, warnings };
+  // brouillons enregistrés avant que cette page soit modifiable : on reprend les données du projet
+  const generic = draft.generic
+    ? {
+        title: draft.generic.title || '',
+        tagline: draft.generic.tagline || '',
+        rows: (draft.generic.rows || []).map((row) => newGenericRow({ label: row.label || '', value: row.value || '', gap: Boolean(row.gap) })),
+      }
+    : buildGenericDefaults(project);
+
+  return { state: { cover, generic, middle, teamOrder }, warnings };
 }

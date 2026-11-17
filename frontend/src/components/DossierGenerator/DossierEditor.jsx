@@ -34,19 +34,18 @@ import {
   calendarBlocks,
 } from './DossierPages';
 import PageOverview from './PageOverview';
+import GenericPanel from './GenericPanel';
 import PhotoLayoutPanel from './PhotoLayoutPanel';
 import PhotoKeepModal from './PhotoKeepModal';
 import PhotoPicker from './PhotoPicker';
 import TextPagePanel from './TextPagePanel';
 import ConfirmBox from '../ConfirmBox/ConfirmBox';
 import {
-  htmlToText,
   splitLeadingItalic,
   htmlToBlocks,
   calendarGroups,
   formatCreationDate,
   firstItem,
-  groupProductionRows,
 } from '../../utils/dossier/dossierData';
 import {
   buildInitialState,
@@ -54,6 +53,7 @@ import {
   dossierReducer,
   newPhotoPage,
   newTextPage,
+  buildGenericDefaults,
   planLayoutChange,
   serializeDraft,
 } from '../../utils/dossier/dossierState';
@@ -72,7 +72,6 @@ function fitZoom() {
 /* Contenu dérivé des données du projet (parties qui ne se modifient pas). */
 function buildContent(project, allLogos) {
   const artists = project.artistsList || [];
-  const production = project.productionList || [];
   const images = project.images || [];
 
   const { lead } = splitLeadingItalic(htmlToBlocks(project.description));
@@ -83,17 +82,9 @@ function buildContent(project, allLogos) {
 
   const coverNotes = [project.creationDate ? `création ${formatCreationDate(project.creationDate)}` : '', lead].filter(Boolean);
 
-  const genericRows = [
-    ...artists.map((artist) => ({ label: artist.artistFunction, value: artist.artistName })),
-    ...(project.duration ? [{ label: 'Durée', value: project.duration, gap: true }] : []),
-    // chaque fonction (Soutien, Co-production...) n'est écrite qu'une fois, même si elle apparaît plusieurs fois
-    ...groupProductionRows(production).map((row, index) => ({ ...row, gap: index === 0 })),
-  ];
-
   return {
     images,
     cover: { title: project.title, credits: coverCredits, notes: coverNotes },
-    generic: { title: project.title, tagline: project.moreInfos ? htmlToText(project.moreInfos) : '', rows: genericRows },
     calendarBlocks: calendarGroups(project.residenciesList).flatMap((group) => calendarBlocks(group, 'calendar')),
     logos: (project.logos || []).map((name) => allLogos.find((logo) => logo.name === name)).filter(Boolean),
   };
@@ -220,6 +211,7 @@ function DossierEditor({ project, biographies, logos, draft, onBack }) {
   const [saveStatus, setSaveStatus] = useState(null); // { type: 'success' | 'error', text }
   const [warnings, setWarnings] = useState([]);
   const [keepRequest, setKeepRequest] = useState(null); // { pageId, layout, count, photos } : choix des photos à garder
+  const [askResetGeneric, setAskResetGeneric] = useState(false);
   const [askLeave, setAskLeave] = useState(false);
   const [askSaveAs, setAskSaveAs] = useState(false);
   const [exporting, setExporting] = useState(false);
@@ -430,11 +422,12 @@ function DossierEditor({ project, biographies, logos, draft, onBack }) {
     if (kind === 'bio') dispatch({ type: 'moveBio', id, overId });
   }
 
+  const editingGeneric = Boolean(state) && editingId === 'generic';
   const editingPage = state && editingId ? state.middle.find((page) => page.id === editingId) : null;
   const editingIndex = editingPage ? state.middle.indexOf(editingPage) + 1 : null;
 
   return createPortal(
-    <div className={`dossierEditor ${editingPage ? 'dossierEditor--withPanel' : ''}`} lang='fr'>
+    <div className={`dossierEditor ${editingPage || editingGeneric ? 'dossierEditor--withPanel' : ''}`} lang='fr'>
       <header className='dossierEditor_toolbar'>
         <button type='button' className='dossierEditor_toolbar_button' onClick={handleBack}>
           <FontAwesomeIcon icon={faArrowLeft} /> DOSSIERS
@@ -512,8 +505,18 @@ function DossierEditor({ project, biographies, logos, draft, onBack }) {
               onChoose={() => setPicker({ kind: 'cover' })}
             />
 
-            <SectionLabel number='2' title='INFOS ET DISTRIBUTION' hint='Reprises des données du projet.' />
-            <GenericPage {...content.generic} />
+            <SectionLabel number='2' title='INFOS ET DISTRIBUTION' hint='Reprises des données du projet : titre, accroche, distribution, durée et production, modifiables.' />
+            <div className='dossierFrame'>
+              <div className='dossierFrame_bar'>
+                <span className='dossierFrame_label'>Infos et distribution</span>
+                <div className='dossierFrame_actions'>
+                  <button type='button' className='dossierFrame_edit' onClick={() => setEditingId('generic')}>
+                    <FontAwesomeIcon icon={faPenToSquare} /> MODIFIER
+                  </button>
+                </div>
+              </div>
+              <GenericPage {...state.generic} />
+            </div>
 
             <SectionLabel number='3' title='DESCRIPTIONS ET PHOTOS' hint='Ajoutez et supprimez des pages texte et photo ; l’ordre se change dans l’aperçu, à gauche.' />
             <AddPageBar index={0} onAdd={addPage} />
@@ -560,6 +563,15 @@ function DossierEditor({ project, biographies, logos, draft, onBack }) {
             {activeDrag ? <div className='dossierEditor_dragLabel'>{activeDrag}</div> : null}
           </DragOverlay>
         </DndContext>
+      )}
+
+      {editingGeneric && (
+        <GenericPanel
+          generic={state.generic}
+          onChange={(patch) => dispatch({ type: 'setGeneric', patch })}
+          onReset={() => setAskResetGeneric(true)}
+          onClose={() => setEditingId(null)}
+        />
       )}
 
       {editingPage && editingPage.type === 'text' && (
@@ -611,6 +623,13 @@ function DossierEditor({ project, biographies, logos, draft, onBack }) {
           }}
         />
       )}
+
+      <ConfirmBox
+        confirmBoxState={askResetGeneric}
+        question='Remplacer cette page par les données actuelles du projet ? Vos modifications de cette page seront perdues.'
+        affirmativeChoice={() => dispatch({ type: 'setGeneric', patch: buildGenericDefaults(project) })}
+        negativeChoice={() => setAskResetGeneric(false)}
+      />
 
       <ConfirmBox
         confirmBoxState={askLeave}

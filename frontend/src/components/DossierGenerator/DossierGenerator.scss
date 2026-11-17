@@ -359,7 +359,7 @@ $dossierMagenta: #ff00ff;
 
 /* Page dont le contenu dépasse : signalée en rouge à l'écran (jamais à l'export) */
 .dossierPage--overflow::before {
-    content: 'Cette page déborde : raccourcir une biographie.';
+    content: attr(data-overflow-message);
     position: absolute;
     top: 0;
     left: 0;
@@ -1763,6 +1763,90 @@ $dossierMagenta: #ff00ff;
         font-size: 14px;
         font-weight: bold;
         text-align: center;
+    }
+}
+
+
+/* ============================================================
+   Page « Infos et distribution » : panneau d'édition des lignes
+============================================================ */
+
+.dossierPanel_textarea {
+    resize: vertical;
+    min-height: 54px;
+    line-height: 1.35;
+}
+
+.genericPanel {
+    &_rows {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    &_row {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        margin-bottom: 10px;
+        padding: 8px;
+        background: $colorLightGrey;
+    }
+
+    &_rowTools {
+        display: flex;
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+
+        button {
+            padding: 5px 9px;
+            border: 1px solid $colorDarkGrey;
+            border-radius: 0;
+            background: white;
+            color: $colorDarkGrey;
+            cursor: pointer;
+
+            &:disabled {
+                opacity: 0.3;
+                cursor: not-allowed;
+            }
+        }
+    }
+
+    &_gap {
+        flex: 1;
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+        gap: 6px;
+        font-size: 13px;
+        cursor: pointer;
+    }
+
+    &_add,
+    &_reset {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        width: 100%;
+        margin-top: 8px;
+        padding: 10px 12px;
+        border: 1px solid $colorDarkGrey;
+        border-radius: 0;
+        background: white;
+        color: $colorDarkGrey;
+        font-family: 'MainFont_light';
+        font-size: 13px;
+        font-weight: bold;
+        cursor: pointer;
+    }
+
+    &_reset {
+        margin-top: 18px;
+        border-style: dashed;
     }
 }
 

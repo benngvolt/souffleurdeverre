@@ -101,15 +101,27 @@ export function CoverPage({ title, credits, notes, photo, onPan, onChoose }) {
    2. Infos et distribution
 ---------------------------------- */
 
+// La distribution s'arrête à 199 mm du haut de la page ; elle commence à 76 mm
+const GENERIC_CREDITS_CAPACITY_MM = 123;
+
 export function GenericPage({ title, tagline, rows }) {
+  const pageRef = React.useRef(null);
+  const creditsRef = React.useRef(null);
+  const overflowing = useOverflowFlag(pageRef, creditsRef, GENERIC_CREDITS_CAPACITY_MM, [rows, title, tagline]);
+
   return (
-    <section className='dossierPage dossierPage--generic dossierTypo' data-section='generic'>
+    <section
+      ref={pageRef}
+      className={`dossierPage dossierPage--generic ${overflowing ? 'dossierPage--overflow' : ''} dossierTypo`}
+      data-section='generic'
+      data-overflow-message='Cette page déborde : supprimez des lignes ou raccourcissez les textes.'
+    >
       <h1 className='dossierGlowTitle'>{title}</h1>
       {tagline && <p className='dossierGeneric_tagline'>{tagline}</p>}
 
-      <div className='dossierCredits'>
+      <div ref={creditsRef} className='dossierCredits'>
         {rows.map((row, index) => (
-          <React.Fragment key={index}>
+          <React.Fragment key={row.id || index}>
             <p className={`dossierCredits_label ${row.gap ? 'dossierCredits_label--gap' : ''}`}>{row.label}</p>
             <p className={`dossierCredits_value ${row.gap ? 'dossierCredits_value--gap' : ''}`}>{row.value}</p>
           </React.Fragment>
@@ -139,6 +151,7 @@ export function TextPage({ page }) {
       className={`dossierPage dossierPage--flow dossierPage--text dossierPage--align-${align} ${overflowing ? 'dossierPage--overflow' : ''} dossierTypo`}
       data-section='middle'
       data-page-id={page.id}
+      data-overflow-message='Le texte déborde de la page : raccourcissez-le ou ajoutez une page.'
     >
       {title && <h2 className='dossierTitle'>{title}</h2>}
       <div ref={columnRef} className='dossierColumn'>
@@ -228,6 +241,7 @@ function TeamPage({ title, biographies }) {
       ref={pageRef}
       className={`dossierPage dossierPage--flow dossierPage--team ${overflowing ? 'dossierPage--overflow' : ''} dossierTypo`}
       data-section='team'
+      data-overflow-message='Cette page déborde : raccourcir une biographie.'
     >
       {title && <h2 className='dossierTitle'>{title}</h2>}
       <div ref={columnRef} className='dossierColumn'>
