@@ -35,12 +35,34 @@ const pageSchema = new mongoose.Schema(
   { _id: false }
 );
 
+// Page « Infos et distribution » : titre, accroche et lignes (intitulé / valeur), modifiables dans l'éditeur.
+// Absent des anciens brouillons : l'éditeur reprend alors les données du projet.
+const genericRowSchema = new mongoose.Schema(
+  {
+    label: { type: String, default: '' },
+    value: { type: String, default: '' },
+    // ligne blanche avant cette ligne
+    gap: { type: Boolean, default: false },
+  },
+  { _id: false }
+);
+
+const genericSchema = new mongoose.Schema(
+  {
+    title: { type: String, default: '' },
+    tagline: { type: String, default: '' },
+    rows: { type: [genericRowSchema], default: [] },
+  },
+  { _id: false }
+);
+
 const dossierSchema = new mongoose.Schema(
   {
     project: { type: mongoose.Schema.Types.ObjectId, ref: 'Project', required: true, index: true },
     name: { type: String, required: true, trim: true, maxlength: 120 },
     format: { type: String, enum: ['A4-RVB'], default: 'A4-RVB' },
     cover: { type: photoSchema, default: () => ({}) },
+    generic: { type: genericSchema, default: undefined },
     middle: { type: [pageSchema], default: [] },
     teamOrder: { type: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Biography' }], default: [] },
     // permet de faire évoluer le format des brouillons plus tard

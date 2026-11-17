@@ -13,6 +13,10 @@ const LIMITS = {
   html: 60000,
   url: 1000,
   teamMembers: 200,
+  genericRows: 100,
+  genericLabel: 200,
+  genericValue: 2000,
+  tagline: 1000,
 };
 const PAGE_TYPES = ['text', 'photos'];
 const ALIGNS = ['top', 'center', 'bottom'];
@@ -44,6 +48,34 @@ function validName(value) {
   if (typeof value !== 'string' || !value.trim()) fail('Le nom du brouillon est obligatoire.');
   if (value.trim().length > LIMITS.name) fail(`Le nom du brouillon est limité à ${LIMITS.name} caractères.`);
   return value.trim();
+}
+
+/* Page « Infos et distribution » (facultative : absente des anciens brouillons) */
+function validGeneric(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) fail('Infos et distribution : contenu invalide.');
+
+  const text = (field, max, where) => {
+    const content = field === undefined || field === null ? '' : field;
+    if (typeof content !== 'string' || content.length > max) fail(`Infos et distribution : ${where} invalide ou trop long (${max} caractères maximum).`);
+    return content;
+  };
+
+  const title = text(value.title, LIMITS.title, 'le titre');
+  const tagline = text(value.tagline, LIMITS.tagline, "l'accroche");
+
+  if (!Array.isArray(value.rows)) fail('Infos et distribution : la liste des lignes est invalide.');
+  if (value.rows.length > LIMITS.genericRows) fail(`Infos et distribution : ${LIMITS.genericRows} lignes au maximum.`);
+
+  const rows = value.rows.map((row, index) => {
+    if (!row || typeof row !== 'object') fail(`Infos et distribution, ligne ${index + 1} : ligne invalide.`);
+    return {
+      label: text(row.label, LIMITS.genericLabel, `l'intitulé de la ligne ${index + 1}`),
+      value: text(row.value, LIMITS.genericValue, `le texte de la ligne ${index + 1}`),
+      gap: Boolean(row.gap),
+    };
+  });
+
+  return { title, tagline, rows };
 }
 
 /* Vérifie et nettoie le contenu envoyé par l'éditeur (jamais de confiance dans le client) */
@@ -92,7 +124,9 @@ function validContent(body) {
   if (!Array.isArray(teamOrder) || teamOrder.length > LIMITS.teamMembers) fail("L'ordre de l'équipe est invalide.");
   if (!teamOrder.every((id) => mongoose.isValidObjectId(id))) fail("L'ordre de l'équipe est invalide.");
 
-  return { cover, middle, teamOrder };
+  const generic = body.generic === undefined || body.generic === null ? undefined : validGeneric(body.generic);
+
+  return { cover, middle, teamOrder, generic };
 }
 
 function respondError(res, error, fallback) {
@@ -211,6 +245,8 @@ exports.updateDossier = async (req, res) => {
     dossier.cover = content.cover;
     dossier.middle = content.middle;
     dossier.teamOrder = content.teamOrder;
+    // un ancien formulaire qui n'envoie pas cette page ne doit pas l'effacer
+    if (content.generic !== undefined) dossier.generic = content.generic;
     await dossier.save();
     return res.status(200).json(dossier.toObject());
   } catch (error) {
@@ -249,6 +285,7 @@ exports.duplicateDossier = async (req, res) => {
       name,
       format: source.format,
       cover: source.cover,
+      generic: source.generic,
       middle: source.middle,
       teamOrder: source.teamOrder,
     });
