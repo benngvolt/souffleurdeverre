@@ -187,6 +187,38 @@ export function groupResidencies(list = []) {
 }
 
 /* ----------------------------------
+   Production : chaque fonction n'est écrite qu'une fois
+---------------------------------- */
+
+/* Lignes de la production pour la page « Infos et distribution » : toutes les entrées d'une même fonction
+   (Soutien, Co-production...) sont regroupées sous UN SEUL intitulé, même si elles ne se suivent pas dans la
+   fiche du projet. Les fonctions sont classées dans l'ordre de leur première apparition ; une ligne par nom.
+   Retourne [{ label, value }], avec label vide sur les lignes qui suivent la première d'un groupe. */
+export function groupProductionRows(productionList = []) {
+  const groups = [];
+  const byFunction = new Map();
+
+  (productionList || []).forEach((item) => {
+    const label = String((item && item.productionFunction) || '').trim();
+    const value = String((item && item.productionName) || '').trim();
+    if (!label && !value) return;
+
+    const key = normalizeText(label);
+    if (!byFunction.has(key)) {
+      const group = { label, values: [] };
+      byFunction.set(key, group);
+      groups.push(group);
+    }
+    if (value) byFunction.get(key).values.push(value);
+  });
+
+  return groups.flatMap((group) => {
+    const values = group.values.length ? group.values : [''];
+    return values.map((value, index) => ({ label: index === 0 ? group.label : '', value }));
+  });
+}
+
+/* ----------------------------------
    Équipe : biographies citées dans la distribution
 ---------------------------------- */
 

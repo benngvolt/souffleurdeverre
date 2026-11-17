@@ -46,6 +46,7 @@ import {
   calendarGroups,
   formatCreationDate,
   firstItem,
+  groupProductionRows,
 } from '../../utils/dossier/dossierData';
 import {
   buildInitialState,
@@ -85,7 +86,8 @@ function buildContent(project, allLogos) {
   const genericRows = [
     ...artists.map((artist) => ({ label: artist.artistFunction, value: artist.artistName })),
     ...(project.duration ? [{ label: 'Durée', value: project.duration, gap: true }] : []),
-    ...production.map((item, index) => ({ label: item.productionFunction, value: item.productionName, gap: index === 0 })),
+    // chaque fonction (Soutien, Co-production...) n'est écrite qu'une fois, même si elle apparaît plusieurs fois
+    ...groupProductionRows(production).map((row, index) => ({ ...row, gap: index === 0 })),
   ];
 
   return {
