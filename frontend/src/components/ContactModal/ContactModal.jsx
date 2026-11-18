@@ -2,11 +2,17 @@ import './ContactModal.scss'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import {faXmark} from '@fortawesome/free-solid-svg-icons'
 import logoSouffleur from '../../assets/logoSouffleur.svg'
+import { useContext } from 'react'
+import { Context } from '../../utils/Context'
+import { sanitizeHtml } from '../../utils/dossier/dossierData'
 
 
 function ContactModal({setdisplayContactModal}) {
 
-    
+    // Crédits et contact : modifiables depuis le back-office (onglet CRÉDITS ET CONTACT)
+    const { credits } = useContext(Context)
+    const items = ((credits && credits.items) || []).filter((item) => item.showOnSite !== false)
+
     return  (      
         <section className='contactModal'>
             <button 
@@ -25,36 +31,15 @@ function ContactModal({setdisplayContactModal}) {
                     <p className='home_title_text'> LE SOUFFLEUR DE VERRE</p>
                 </div>
                 <div className='contactModal_container_datas'>
-                    <div className='contactModal_container_datas_block'>
-                        <p className='contactModal_container_datas_block_title'>Responsable artistique</p>
-                        <p className='contactModal_container_datas_block_text--bold'>Julien Rocha</p>
-                        <p className='contactModal_container_datas_block_text--light'>
-                        06 61 19 39 35 <br/> 
-                        julien.rocha63@gmail.com </p>
-                    </div>
-                    <div className='contactModal_container_datas_block_block'>
-                        <p className='contactModal_container_datas_block_title'>Administration de production</p>
-                        <p className='contactModal_container_datas_block_text--bold'>Cédric Veschambre</p>
-                        <p className='contactModal_container_datas_block_text--light'>
-                        07 86 55 81 26
-                        </p>
-                    </div>
-                    <div className='contactModal_container_datas_block'>
-                        <p className='contactModal_container_datas_block_title'>Fiche technique et administration</p>
-                        <p className='contactModal_container_datas_block_text--light'>ciesouffleur@hotmail.com
-                        </p> 
-                        <p className='contactModal_container_datas_block_text--light'>
-                        Compagnie Le Souffleur de Verre <br/> 
-                        36 rue de Blanzat<br/> 
-                        63100 Clermont-Ferrand
-                        </p>
-                    </div>
-                    <div className='contactModal_container_datas_block'>
-                        <p className='contactModal_container_datas_block_title'>Crédit</p>
-                        <p className='contactModal_container_datas_block_text--light'>Identité visuelle et logo Compagnie Souffleur de Verre © Ben Gibert <br/>
-                        <a href='https://www.bengibert.com'>www.bengibert.com</a>
-                        </p> 
-                    </div>
+                    {items.map((item, index) => (
+                        <div className='contactModal_container_datas_block' key={index}>
+                            {item.title && <p className='contactModal_container_datas_block_title'>{item.title}</p>}
+                            <div
+                                className='contactModal_container_datas_block_text--light'
+                                dangerouslySetInnerHTML={{ __html: sanitizeHtml(item.html) }}
+                            />
+                        </div>
+                    ))}
                 </div>
             </div>
         </section>

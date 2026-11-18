@@ -1,0 +1,182 @@
+@import '../../utils/mixins';
+
+.creditsEditor {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 0 20px 60px;
+    font-family: 'MainFont_light';
+    color: $colorDarkGrey;
+    box-sizing: border-box;
+
+    &_title {
+        font-size: 22px;
+        font-weight: bold;
+        margin: 0 0 12px;
+    }
+
+    &_intro {
+        font-size: 15px;
+        line-height: 1.5;
+        margin: 0 0 24px;
+    }
+
+    &_status {
+        text-align: center;
+        padding: 40px 0;
+    }
+
+    &_list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        row-gap: 18px;
+    }
+
+    &_item {
+        background-color: $colorLightGrey;
+        border-radius: 6px;
+        padding: 16px;
+    }
+
+    &_itemHeader {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 6px;
+    }
+
+    &_itemActions {
+        display: flex;
+        column-gap: 6px;
+
+        button {
+            border: none;
+            border-radius: 4px;
+            padding: 5px 10px;
+            font-family: 'MainFont_light';
+            font-size: 14px;
+            background-color: rgba(255, 255, 255, 0.8);
+            color: $colorDarkGrey;
+
+            &:disabled {
+                opacity: 0.35;
+            }
+
+            @include hoverable {
+                cursor: pointer;
+                background-color: #fff;
+            }
+        }
+    }
+
+    &_delete {
+        color: #a12 !important;
+    }
+
+    &_label {
+        display: block;
+        font-size: 14px;
+        font-weight: bold;
+        margin: 10px 0 4px;
+    }
+
+    &_input {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 8px 10px;
+        border: none;
+        border-radius: 4px;
+        font-family: 'MainFont_light';
+        font-size: 16px;
+        background-color: $colorTwo;
+    }
+
+    &_editor {
+        min-height: 7em;
+    }
+
+    // Les styles Trix du site ne laissent que gras et italique : on réaffiche ici le bouton « lien »
+    .trix-button--icon-link {
+        display: inline-block;
+    }
+
+    .trix-dialogs {
+        display: block;
+    }
+
+    &_checks {
+        display: flex;
+        flex-direction: column;
+        row-gap: 6px;
+        margin-top: 12px;
+        font-size: 14px;
+
+        label {
+            display: flex;
+            align-items: center;
+            column-gap: 8px;
+        }
+    }
+
+    &_bar {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 14px;
+        margin-top: 24px;
+    }
+
+    &_add,
+    &_save {
+        border: none;
+        border-radius: 4px;
+        padding: 12px 20px;
+        font-family: 'MainFont_light';
+        font-weight: bold;
+        font-size: 15px;
+        letter-spacing: 0.3px;
+
+        &:disabled {
+            opacity: 0.45;
+        }
+
+        @include hoverable {
+            &:not(:disabled) {
+                cursor: pointer;
+            }
+        }
+    }
+
+    &_add {
+        background-color: rgba(255, 255, 255, 0.8);
+        color: $colorDarkGrey;
+    }
+
+    &_save {
+        background-color: $colorDarkGrey;
+        color: #fff;
+    }
+
+    &_dirty {
+        font-size: 14px;
+        color: #a55b00;
+    }
+
+    &_message {
+        margin-top: 16px;
+        padding: 10px 14px;
+        border-radius: 4px;
+        font-size: 15px;
+
+        &--success {
+            background-color: rgba(255, 255, 255, 0.85);
+        }
+
+        &--error {
+            background-color: #fbe3e3;
+            color: #8a1020;
+        }
+    }
+}

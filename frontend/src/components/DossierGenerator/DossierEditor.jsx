@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import React, { useContext, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   DndContext,
@@ -35,6 +35,7 @@ import {
 } from './DossierPages';
 import PageOverview from './PageOverview';
 import GenericPanel from './GenericPanel';
+import { CoverPanel, TeamPanel, CompanyPanel, CalendarPanel, ContactPanel } from './SectionPanels';
 import PhotoLayoutPanel from './PhotoLayoutPanel';
 import PhotoKeepModal from './PhotoKeepModal';
 import PhotoPicker from './PhotoPicker';
@@ -59,6 +60,14 @@ import {
 } from '../../utils/dossier/dossierState';
 import { buildPdfFileName, defaultDraftName, formatDateTime, optimizeImagesForPdf } from '../../utils/dossier/dossierExport';
 import { apiFetch } from '../../utils/api';
+import { Context } from '../../utils/Context';
+import {
+  OVERRIDABLE_SECTIONS,
+  defaultCompany,
+  liveContact,
+  cleanCalendar,
+  effectiveTeam,
+} from '../../utils/dossier/dossierOverrides';
 import { PAGE } from './dossierConfig';
 
 const PAGE_WIDTH_PX = (PAGE.widthMm * 96) / 25.4;
@@ -85,7 +94,7 @@ function buildContent(project, allLogos) {
   return {
     images,
     cover: { title: project.title, credits: coverCredits, notes: coverNotes },
-    calendarBlocks: calendarGroups(project.residenciesList).flatMap((group) => calendarBlocks(group, 'calendar')),
+    calendarGroups: calendarGroups(project.residenciesList),
     logos: (project.logos || []).map((name) => allLogos.find((logo) => logo.name === name)).filter(Boolean),
   };
 }
@@ -101,6 +110,23 @@ function SectionLabel({ number, title, hint }) {
         <span>{number}</span> {title}
       </p>
       {hint && <p className='dossierEditor_section_hint'>{hint}</p>}
+    </div>
+  );
+}
+
+/* Barre au-dessus d'une partie automatique (couverture, équipe, compagnie, calendrier, contact) : modifier ses textes */
+function SectionEditBar({ label, modified, onEdit }) {
+  return (
+    <div className='dossierFrame'>
+      <div className='dossierFrame_bar'>
+        <span className='dossierFrame_label'>{label}</span>
+        {modified && <span className='dossierFrame_tag'>Modifié pour ce dossier</span>}
+        <div className='dossierFrame_actions'>
+          <button type='button' className='dossierFrame_edit' onClick={onEdit}>
+            <FontAwesomeIcon icon={faPenToSquare} /> MODIFIER LES TEXTES
+          </button>
+        </div>
+      </div>
     </div>
   );
 }
@@ -212,6 +238,9 @@ function DossierEditor({ project, biographies, logos, draft, onBack }) {
   const [warnings, setWarnings] = useState([]);
   const [keepRequest, setKeepRequest] = useState(null); // { pageId, layout, count, photos } : choix des photos à garder
   const [askResetGeneric, setAskResetGeneric] = useState(false);
+  const [askResetSection, setAskResetSection] = useState(null); // 'cover' | 'team' | 'company' | 'calendar' | 'contact'
+  const [panelEpoch, setPanelEpoch] = useState(0); // fait recharger les éditeurs de texte d'un panneau après un « revenir à l'origine »
+  const { credits } = useContext(Context);
   const [askLeave, setAskLeave] = useState(false);
   const [askSaveAs, setAskSaveAs] = useState(false);
   const [exporting, setExporting] = useState(false);
@@ -331,11 +360,51 @@ function DossierEditor({ project, biographies, logos, draft, onBack }) {
     useSensor(KeyboardSensor)
   );
 
+  /* ----- textes des parties automatiques : modifiés pour ce dossier, sinon d'origine ----- */
+  const overrides = state ? state.overrides || {} : {};
+  const coverText = overrides.cover || content.cover;
+  const companyText = overrides.company || defaultCompany();
+  const calendarText = overrides.calendar || content.calendarGroups;
+  const contactItems = overrides.contact || liveContact(credits);
+
   const biographyById = useMemo(() => new Map(biographies.map((biography) => [biography._id, biography])), [biographies]);
-  const team = state ? state.teamOrder.map((id) => biographyById.get(id)).filter(Boolean) : [];
+  const teamBiographies = state ? state.teamOrder.map((id) => biographyById.get(id)).filter(Boolean) : [];
+  const teamMembers = useMemo(() => effectiveTeam(teamBiographies, overrides), [state && state.teamOrder, biographyById, state && state.overrides]); // eslint-disable-line react-hooks/exhaustive-deps
+  const calendarBlockList = useMemo(
+    () => cleanCalendar(calendarText).flatMap((group) => calendarBlocks(group, 'calendar')),
+    [calendarText]
+  );
 
   function changeZoom(delta) {
     setZoom((current) => Math.min(1.5, Math.max(0.3, Math.round((current + delta) * 10) / 10)));
+  }
+
+  /* ----- textes des parties automatiques ----- */
+  function setSection(section, value) {
+    dispatch({ type: 'setOverride', section, value });
+  }
+
+  function changeTeamMember(id, patch) {
+    const biography = biographyById.get(id);
+    const current = (overrides.team && overrides.team[id]) || (teamMembers.find((member) => member._id === id) || {});
+    const base = { name: current.name || '', role: current.role || '', html: current.html || '' };
+    if (!biography) return;
+    setSection('team', { ...(overrides.team || {}), [id]: { ...base, ...patch } });
+  }
+
+  function resetTeamMember(id) {
+    const next = { ...(overrides.team || {}) };
+    delete next[id];
+    setPanelEpoch((epoch) => epoch + 1);
+    setSection('team', Object.keys(next).length ? next : null);
+  }
+
+  function confirmResetSection() {
+    if (askResetSection) {
+      setSection(askResetSection, null);
+      setPanelEpoch((epoch) => epoch + 1);
+    }
+    setAskResetSection(null);
   }
 
   /* ----- partie 3 : pages ----- */
@@ -423,11 +492,12 @@ function DossierEditor({ project, biographies, logos, draft, onBack }) {
   }
 
   const editingGeneric = Boolean(state) && editingId === 'generic';
+  const editingSection = Boolean(state) && OVERRIDABLE_SECTIONS.includes(editingId) ? editingId : null;
   const editingPage = state && editingId ? state.middle.find((page) => page.id === editingId) : null;
   const editingIndex = editingPage ? state.middle.indexOf(editingPage) + 1 : null;
 
   return createPortal(
-    <div className={`dossierEditor ${editingPage || editingGeneric ? 'dossierEditor--withPanel' : ''}`} lang='fr'>
+    <div className={`dossierEditor ${editingPage || editingGeneric || editingSection ? 'dossierEditor--withPanel' : ''}`} lang='fr'>
       <header className='dossierEditor_toolbar'>
         <button type='button' className='dossierEditor_toolbar_button' onClick={handleBack}>
           <FontAwesomeIcon icon={faArrowLeft} /> DOSSIERS
@@ -497,9 +567,10 @@ function DossierEditor({ project, biographies, logos, draft, onBack }) {
           <PageOverview pagesRef={pagesRef} scrollRef={scrollRef} ready={Boolean(state)} dragging={Boolean(activeDrag)} />
           <div ref={scrollRef} className='dossierEditor_main'>
           <div ref={pagesRef} className='dossierEditor_pages' style={{ zoom }}>
-            <SectionLabel number='1' title='COUVERTURE' hint='Seule la photo est modifiable : changez-la, ou faites-la glisser pour la recadrer.' />
+            <SectionLabel number='1' title='COUVERTURE' hint='Photo : changez-la, ou faites-la glisser pour la recadrer. Titre et mentions : « Modifier les textes ».' />
+            <SectionEditBar label='Couverture' modified={Boolean(overrides.cover)} onEdit={() => setEditingId('cover')} />
             <CoverPage
-              {...content.cover}
+              {...coverText}
               photo={state.cover}
               onPan={(position) => dispatch({ type: 'setCover', patch: position })}
               onChoose={() => setPicker({ kind: 'cover' })}
@@ -545,16 +616,20 @@ function DossierEditor({ project, biographies, logos, draft, onBack }) {
             ))}
 
             <SectionLabel number='4' title='L’ÉQUIPE' hint='Biographies courtes. Faites glisser une biographie pour changer l’ordre, y compris d’une page à l’autre.' />
-            <TeamPages title='L’équipe' biographies={team} />
+            <SectionEditBar label='L’équipe' modified={Boolean(overrides.team)} onEdit={() => setEditingId('team')} />
+            <TeamPages title='L’équipe' members={teamMembers} />
 
-            <SectionLabel number='5' title='LA COMPAGNIE' hint='Page fixe.' />
-            <CompanyPage />
+            <SectionLabel number='5' title='LA COMPAGNIE' hint='Texte de présentation de la compagnie, modifiable pour ce dossier.' />
+            <SectionEditBar label='La compagnie' modified={Boolean(overrides.company)} onEdit={() => setEditingId('company')} />
+            <CompanyPage page={companyText} />
 
             <SectionLabel number='·' title='CALENDRIER DE CRÉATION' hint='Résidences d’écriture et de création, reprises des données du projet.' />
-            <FlowPages title='Calendrier de création' blocks={content.calendarBlocks} variant='calendar' />
+            <SectionEditBar label='Calendrier de création' modified={Boolean(overrides.calendar)} onEdit={() => setEditingId('calendar')} />
+            <FlowPages title='Calendrier de création' blocks={calendarBlockList} variant='calendar' />
 
-            <SectionLabel number='6' title='INFOS DE LA COMPAGNIE ET LOGOS' hint='Page fixe, logos choisis dans le projet.' />
-            <ContactPage logos={content.logos} />
+            <SectionLabel number='6' title='INFOS DE LA COMPAGNIE ET LOGOS' hint='Crédits et contact du site (toujours à jour, modifiables pour ce dossier), logos choisis dans le projet.' />
+            <SectionEditBar label='Contact et crédits' modified={Boolean(overrides.contact)} onEdit={() => setEditingId('contact')} />
+            <ContactPage items={contactItems} logos={content.logos} />
           </div>
           </div>
           </div>
@@ -570,6 +645,62 @@ function DossierEditor({ project, biographies, logos, draft, onBack }) {
           generic={state.generic}
           onChange={(patch) => dispatch({ type: 'setGeneric', patch })}
           onReset={() => setAskResetGeneric(true)}
+          onClose={() => setEditingId(null)}
+        />
+      )}
+
+      {editingSection === 'cover' && (
+        <CoverPanel
+          key={`cover-${panelEpoch}`}
+          value={coverText}
+          modified={Boolean(overrides.cover)}
+          onChange={(value) => setSection('cover', value)}
+          onReset={() => setAskResetSection('cover')}
+          onClose={() => setEditingId(null)}
+        />
+      )}
+
+      {editingSection === 'team' && (
+        <TeamPanel
+          key={`team-${panelEpoch}`}
+          members={teamMembers}
+          anyModified={Boolean(overrides.team)}
+          onChange={changeTeamMember}
+          onResetMember={resetTeamMember}
+          onReset={() => setAskResetSection('team')}
+          onClose={() => setEditingId(null)}
+        />
+      )}
+
+      {editingSection === 'company' && (
+        <CompanyPanel
+          key={`company-${panelEpoch}`}
+          value={companyText}
+          modified={Boolean(overrides.company)}
+          onChange={(value) => setSection('company', value)}
+          onReset={() => setAskResetSection('company')}
+          onClose={() => setEditingId(null)}
+        />
+      )}
+
+      {editingSection === 'calendar' && (
+        <CalendarPanel
+          key={`calendar-${panelEpoch}`}
+          value={calendarText}
+          modified={Boolean(overrides.calendar)}
+          onChange={(value) => setSection('calendar', value)}
+          onReset={() => setAskResetSection('calendar')}
+          onClose={() => setEditingId(null)}
+        />
+      )}
+
+      {editingSection === 'contact' && (
+        <ContactPanel
+          key={`contact-${panelEpoch}`}
+          value={contactItems}
+          modified={Boolean(overrides.contact)}
+          onChange={(value) => setSection('contact', value)}
+          onReset={() => setAskResetSection('contact')}
           onClose={() => setEditingId(null)}
         />
       )}
@@ -629,6 +760,13 @@ function DossierEditor({ project, biographies, logos, draft, onBack }) {
         question='Remplacer cette page par les données actuelles du projet ? Vos modifications de cette page seront perdues.'
         affirmativeChoice={() => dispatch({ type: 'setGeneric', patch: buildGenericDefaults(project) })}
         negativeChoice={() => setAskResetGeneric(false)}
+      />
+
+      <ConfirmBox
+        confirmBoxState={Boolean(askResetSection)}
+        question='Revenir aux données d’origine (projet ou site) ? Les textes modifiés pour ce dossier seront perdus.'
+        affirmativeChoice={confirmResetSection}
+        negativeChoice={() => setAskResetSection(null)}
       />
 
       <ConfirmBox

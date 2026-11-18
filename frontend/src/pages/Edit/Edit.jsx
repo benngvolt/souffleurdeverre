@@ -6,6 +6,7 @@ import ConfirmBox from '../../components/ConfirmBox/ConfirmBox';
 import ProjectForm from '../../components/ProjectForm/ProjectForm';
 import Newsletter from '../../components/Newsletter/Newsletter';
 import DossierGenerator from '../../components/DossierGenerator/DossierGenerator';
+import CreditsEditor from '../../components/CreditsEditor/CreditsEditor';
 import { apiFetch } from '../../utils/api';
 import { Context } from '../../utils/Context';
 import React, { useEffect, useState, useContext } from 'react';
@@ -263,6 +264,13 @@ function Edit() {
                             </button>
                             <button
                                 type='button'
+                                className={activeSection === 'credits' ? 'editSection_sidebar_item editSection_sidebar_item--active' : 'editSection_sidebar_item'}
+                                onClick={() => setActiveSection('credits')}
+                            >
+                                CRÉDITS ET CONTACT
+                            </button>
+                            <button
+                                type='button'
                                 className={activeSection === 'newsletter' ? 'editSection_sidebar_item editSection_sidebar_item--active' : 'editSection_sidebar_item'}
                                 onClick={() => setActiveSection('newsletter')}
                             >
@@ -433,6 +441,8 @@ function Edit() {
                                     </ul>
                                 </div>
                             )}
+
+                            {activeSection === 'credits' && <CreditsEditor />}
 
                             {activeSection === 'dossier' && <DossierGenerator />}
 

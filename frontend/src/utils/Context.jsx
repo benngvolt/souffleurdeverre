@@ -7,9 +7,12 @@ export const Provider = ({ children }) => {
   const [loadProjects, setLoadProjects] = useState(false);
   const [loadBiographies, setLoadBiographies] = useState(false);
   const [loadLogos, setLoadLogos] = useState(false);
+  const [loadCredits, setLoadCredits] = useState(false);
   const [projects, setProjects] = useState([]);
   const [biographies, setBiographies] = useState([]);
   const [logos, setLogos] = useState([]);
+  // Crédits et contact : { items: [{ title, html, showOnSite, showInDossier }] }, null tant que non chargés
+  const [credits, setCredits] = useState(null);
   const [loaderDisplay, setLoaderDisplay] = useState(false);
   const [fullCurrentDate, setFullCurrentDate] = useState([]);
 
@@ -57,6 +60,10 @@ export const Provider = ({ children }) => {
     setLoadLogos(loadLogos === false ? true : false);
   };
 
+  const handleLoadCredits = () => {
+    setLoadCredits(loadCredits === false ? true : false);
+  };
+
   /*---------------------------------------------
   ----- Chargement des projets et stockage ------
   ---------------------------------------------*/
@@ -95,6 +102,12 @@ export const Provider = ({ children }) => {
       .then((data) => setLogos(data || []))
       .catch((error) => console.error(error.message));
   }, [loadLogos]);
+
+  useEffect(() => {
+    apiFetch('/api/credits')
+      .then((data) => setCredits(data))
+      .catch((error) => console.error(error.message));
+  }, [loadCredits]);
 
   /*-----------------------------------------
   ----- Dates "aujourd'hui" (00:00) ---------
@@ -290,6 +303,9 @@ export const Provider = ({ children }) => {
       setBiographies,
       logos,
       setLogos,
+      credits,
+      setCredits,
+      handleLoadCredits,
 
       // ✅ futur only (inchangé)
       sortedEvents,

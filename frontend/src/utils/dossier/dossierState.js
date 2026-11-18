@@ -231,6 +231,7 @@ export async function buildInitialState(project, biographies) {
     generic: buildGenericDefaults(project),
     middle,
     teamOrder: matchBiographies(project, biographies).map((biography) => biography._id),
+    overrides: {},
   };
 }
 
@@ -256,6 +257,14 @@ export function dossierReducer(state, action) {
 
     case 'setGeneric':
       return { ...state, generic: { ...state.generic, ...action.patch } };
+
+    // Textes modifiés pour ce dossier (couverture, équipe, compagnie, calendrier, contact) ; value null = revenir aux données d'origine
+    case 'setOverride': {
+      const overrides = { ...state.overrides };
+      if (action.value === null || action.value === undefined) delete overrides[action.section];
+      else overrides[action.section] = action.value;
+      return { ...state, overrides };
+    }
 
     case 'addPage': {
       const middle = [...state.middle];
@@ -330,7 +339,85 @@ export function serializeDraft(state, name) {
         : { pageId: page.id, type: 'text', title: page.title, html: page.html, align: page.align }
     ),
     teamOrder: state.teamOrder,
+    overrides: serializeOverrides(state.overrides || {}),
   };
+}
+
+/* Textes modifiés : seules les sections modifiées sont enregistrées (les autres suivent les données du projet / du site) */
+function serializeOverrides(overrides) {
+  const result = {};
+
+  if (overrides.cover) {
+    result.cover = {
+      title: overrides.cover.title,
+      credits: overrides.cover.credits.map((credit) => ({ label: credit.label, value: credit.value })),
+      notes: [...overrides.cover.notes],
+    };
+  }
+  if (overrides.team) {
+    result.team = Object.entries(overrides.team).map(([bioId, member]) => ({ bioId, name: member.name, role: member.role, html: member.html }));
+  }
+  if (overrides.company) {
+    result.company = {
+      title: overrides.company.title,
+      paragraphs: [...overrides.company.paragraphs],
+      quote: overrides.company.quote,
+      signature: overrides.company.signature,
+      photoCredit: overrides.company.photoCredit,
+    };
+  }
+  if (overrides.calendar) {
+    result.calendar = overrides.calendar.map((group) => ({
+      type: group.type,
+      items: group.items.map((item) => ({ dates: item.dates, lines: [...item.lines] })),
+    }));
+  }
+  if (overrides.contact) {
+    result.contact = overrides.contact.map((item) => ({ title: item.title, html: item.html }));
+  }
+
+  return result;
+}
+
+function restoreOverrides(saved) {
+  const result = {};
+  if (!saved || typeof saved !== 'object') return result;
+  const text = (value) => (typeof value === 'string' ? value : '');
+  const list = (value) => (Array.isArray(value) ? value : []);
+
+  if (saved.cover) {
+    result.cover = {
+      title: text(saved.cover.title),
+      credits: list(saved.cover.credits).map((credit) => ({ label: text(credit.label), value: text(credit.value) })),
+      notes: list(saved.cover.notes).map(text),
+    };
+  }
+  if (saved.team && saved.team.length) {
+    result.team = {};
+    saved.team.forEach((member) => {
+      result.team[member.bioId] = { name: text(member.name), role: text(member.role), html: text(member.html) };
+    });
+  }
+  if (saved.company) {
+    result.company = {
+      title: text(saved.company.title),
+      paragraphs: list(saved.company.paragraphs).map(text),
+      quote: text(saved.company.quote),
+      signature: text(saved.company.signature),
+      photoCredit: text(saved.company.photoCredit),
+    };
+  }
+  if (saved.calendar) {
+    result.calendar = list(saved.calendar).map((group) => ({
+      type: text(group.type),
+      items: list(group.items).map((item) => ({ dates: text(item.dates), lines: list(item.lines).map(text) })),
+    }));
+  }
+  if (saved.contact) {
+    result.contact = list(saved.contact).map((item) => ({ id: newPageId('contact'), title: text(item.title), html: text(item.html) }));
+  }
+
+  return result;
 }
 
 /* État de l'éditeur à partir d'un brouillon enregistré, recalé sur le projet actuel :
@@ -392,5 +479,5 @@ export function buildStateFromDraft(draft, project, biographies) {
       }
     : buildGenericDefaults(project);
 
-  return { state: { cover, generic, middle, teamOrder }, warnings };
+  return { state: { cover, generic, middle, teamOrder, overrides: restoreOverrides(draft.overrides) }, warnings };
 }

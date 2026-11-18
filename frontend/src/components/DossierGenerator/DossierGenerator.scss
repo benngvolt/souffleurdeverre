@@ -837,24 +837,12 @@ $dossierMagenta: #ff00ff;
     line-height: 12.2pt;
 
     &_group {
-        margin-bottom: 8mm;
-
-        &--center p {
-            text-align: center;
-        }
+        margin-bottom: 6mm;
     }
 
     &_role {
         font-weight: bold;
-        margin-bottom: 4mm;
-    }
-
-    &_person {
-        display: flex;
-        flex-direction: row;
-        justify-content: center;
-        column-gap: 4mm;
-        text-align: left;
+        margin-bottom: 3mm;
     }
 
     &_logos {
@@ -1946,5 +1934,74 @@ $dossierMagenta: #ff00ff;
         &::after {
             display: none;
         }
+    }
+}
+
+/* ============================================================
+   Textes modifiables des parties automatiques (panneaux et barres)
+============================================================ */
+
+.dossierFrame_tag {
+    padding: 2px 8px;
+    background: #ffd84a;
+    color: #232323;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+// Panneaux « simples » : pas de bouton Heading (grand titre) dans les éditeurs de texte
+.dossierPanel--simple {
+    .trix-button-group--block-tools,
+    .trix-button--icon-heading-1 {
+        display: none;
+    }
+}
+
+.sectionPanel {
+    &_editor {
+        display: block;
+        min-height: 110px;
+        max-height: none;
+    }
+
+    &_modified {
+        display: inline-block;
+        margin: 0 0 8px 0;
+        padding: 2px 8px;
+        background: #ffd84a;
+        font-size: 12px;
+        font-weight: bold;
+    }
+
+    &_memberTitle {
+        margin: 0;
+        font-size: 14px;
+        font-weight: bold;
+    }
+
+    &_group {
+        margin-bottom: 18px;
+        padding: 10px;
+        border: 1px solid $colorDarkGrey;
+    }
+
+    &_resetMember {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        margin-top: 8px;
+        padding: 6px 10px;
+        border: 1px dashed $colorDarkGrey;
+        background: white;
+        color: $colorDarkGrey;
+        font-family: 'MainFont_light';
+        font-size: 12px;
+        cursor: pointer;
+    }
+}
+
+.dossierContact_html {
+    div {
+        min-height: 12.2pt;
     }
 }

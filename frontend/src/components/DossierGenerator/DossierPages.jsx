@@ -4,14 +4,14 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faGripVertical } from '@fortawesome/free-solid-svg-icons';
 import Paginator from './Paginator';
 import PhotoFrame from './PhotoFrame';
-import { COMPANY_INFOS, COMPANY_PAGE } from './dossierConfig';
 import companyPhotoLeft from '../../assets/Julien_Rocha_Julien_Bruhat.webp';
 import companyPhotoRight from '../../assets/Cedric_Veschambre_Julien_Bruhat.webp';
 import { sanitizeHtml, escapeHtml, groupTeam } from '../../utils/dossier/dossierData';
 
 /* Pages du dossier artistique (A4 paysage).
-   Seuls sont modifiables : la photo de couverture, les pages texte et photo de la partie 3 et l'ordre
-   des biographies. Les autres pages reprennent les données du projet (ou sont fixes). */
+   Les textes viennent des données du projet (ou du site) tant qu'ils ne sont pas modifiés pour le dossier
+   (voir dossierOverrides.js) ; la photo de couverture, les pages de la partie 3 et l'ordre des biographies
+   sont modifiables directement. */
 
 function Html({ html, className = '', placeholder }) {
   return (
@@ -57,7 +57,7 @@ function useOverflowFlag(pageRef, columnRef, capacityMm, dependencies) {
 }
 
 /* ----------------------------------
-   1. Couverture (seule la photo est modifiable)
+   1. Couverture
 ---------------------------------- */
 
 export function CoverPage({ title, credits, notes, photo, onPan, onChoose }) {
@@ -71,8 +71,8 @@ export function CoverPage({ title, credits, notes, photo, onPan, onChoose }) {
           <p className='dossierCover_company'>LE SOUFFLEUR DE VERRE</p>
           <h1 className='dossierCover_title'>{title}</h1>
 
-          {credits.map((credit) => (
-            <p key={credit.label} className='dossierCover_credit'>
+          {credits.map((credit, index) => (
+            <p key={index} className='dossierCover_credit'>
               <strong>{credit.label.toLowerCase()}</strong>
               <br />
               {credit.value}
@@ -199,14 +199,14 @@ export function PhotosPage({ page, images, onPanSlot, onChooseSlot }) {
 const TEAM_PAGE_CAPACITY_MM = 189;
 const TEAM_FIRST_PAGE_CAPACITY_MM = 127;
 
-function TeamRow({ biography }) {
-  const id = `bio:${biography._id}`;
+function TeamRow({ member }) {
+  const id = `bio:${member._id}`;
   const { setNodeRef: setDropRef, isOver } = useDroppable({ id });
   const { attributes, listeners, setNodeRef: setDragRef, isDragging } = useDraggable({ id });
 
-  const name = `${biography.name || ''} ${biography.surname || ''}`.trim();
-  const role = biography.role ? `, ${biography.role}` : '';
-  const text = biography.dossierBiography && biography.dossierBiography.trim() ? biography.dossierBiography : '';
+  const name = member.name;
+  const role = member.role ? `, ${member.role}` : '';
+  const text = member.html && member.html.trim() ? member.html : '';
 
   return (
     <div
@@ -220,7 +220,7 @@ function TeamRow({ biography }) {
         <FontAwesomeIcon icon={faGripVertical} />
       </button>
       <div className='dossierTeamRow_photo'>
-        {biography.bioImageUrl && <img src={biography.bioImageUrl} alt='' />}
+        {member.imageUrl && <img src={member.imageUrl} alt='' />}
       </div>
       <div className='dossierTeamRow_text'>
         <Html html={`<strong>${escapeHtml(name)}</strong>${escapeHtml(role)}.`} />
@@ -231,10 +231,10 @@ function TeamRow({ biography }) {
   );
 }
 
-function TeamPage({ title, biographies }) {
+function TeamPage({ title, members }) {
   const pageRef = React.useRef(null);
   const columnRef = React.useRef(null);
-  const overflowing = useOverflowFlag(pageRef, columnRef, title ? TEAM_FIRST_PAGE_CAPACITY_MM : TEAM_PAGE_CAPACITY_MM, [biographies]);
+  const overflowing = useOverflowFlag(pageRef, columnRef, title ? TEAM_FIRST_PAGE_CAPACITY_MM : TEAM_PAGE_CAPACITY_MM, [members, title]);
 
   return (
     <section
@@ -245,22 +245,23 @@ function TeamPage({ title, biographies }) {
     >
       {title && <h2 className='dossierTitle'>{title}</h2>}
       <div ref={columnRef} className='dossierColumn'>
-        {biographies.map((biography) => (
-          <TeamRow key={biography._id} biography={biography} />
+        {members.map((member) => (
+          <TeamRow key={member._id} member={member} />
         ))}
       </div>
     </section>
   );
 }
 
-export function TeamPages({ title, biographies }) {
-  const sizes = groupTeam(biographies.length);
+/* members : [{ _id, name, role, html, imageUrl }] (déjà modifiés pour ce dossier le cas échéant) */
+export function TeamPages({ title, members }) {
+  const sizes = groupTeam(members.length);
   let cursor = 0;
 
   return sizes.map((size, pageIndex) => {
-    const group = biographies.slice(cursor, cursor + size);
+    const group = members.slice(cursor, cursor + size);
     cursor += size;
-    return <TeamPage key={`team-${pageIndex}`} title={pageIndex === 0 ? title : null} biographies={group} />;
+    return <TeamPage key={`team-${pageIndex}`} title={pageIndex === 0 ? title : null} members={group} />;
   });
 }
 
@@ -342,14 +343,24 @@ export function calendarBlocks(group, prefix = 'calendar') {
    5. La compagnie (page fixe)
 ---------------------------------- */
 
-export function CompanyPage() {
-  const page = COMPANY_PAGE;
+// Hauteur disponible pour le texte, du titre jusqu'au crédit photo
+const COMPANY_TEXT_CAPACITY_MM = 76;
+
+export function CompanyPage({ page }) {
+  const pageRef = React.useRef(null);
+  const textRef = React.useRef(null);
+  const overflowing = useOverflowFlag(pageRef, textRef, COMPANY_TEXT_CAPACITY_MM, [page]);
 
   return (
-    <section className='dossierPage dossierPage--company dossierPage--noNumber dossierTypo' data-section='company'>
+    <section
+      ref={pageRef}
+      className={`dossierPage dossierPage--company dossierPage--noNumber ${overflowing ? 'dossierPage--overflow' : ''} dossierTypo`}
+      data-section='company'
+      data-overflow-message='Cette page déborde : raccourcissez les textes.'
+    >
       <h2 className='dossierTitle'>{page.title}</h2>
 
-      <div className='dossierCompany_text'>
+      <div ref={textRef} className='dossierCompany_text'>
         {page.paragraphs.map((paragraph, index) => (
           <p key={index} className='dossierText'>{paragraph}</p>
         ))}
@@ -370,43 +381,29 @@ export function CompanyPage() {
    6. Infos de la compagnie et logos (page fixe)
 ---------------------------------- */
 
-export function ContactPage({ logos }) {
-  const infos = COMPANY_INFOS;
-  const lines = (list) => list.map((line, index) => <React.Fragment key={index}>{index > 0 && <br />}{line}</React.Fragment>);
+// Hauteur de la colonne (marge du haut comprise) avant de toucher le bas de la page
+const CONTACT_CAPACITY_MM = 200;
+
+/* items : [{ title, html }], les crédits du site (toujours à jour) ou le texte modifié pour ce dossier */
+export function ContactPage({ items, logos }) {
+  const pageRef = React.useRef(null);
+  const columnRef = React.useRef(null);
+  const overflowing = useOverflowFlag(pageRef, columnRef, CONTACT_CAPACITY_MM, [items, logos]);
 
   return (
-    <section className='dossierPage dossierPage--contact dossierTypo' data-section='contact'>
-      <div className='dossierContact'>
-        {infos.contacts.map((contact) => (
-          <div key={contact.role} className='dossierContact_group'>
-            <p className='dossierContact_role'>{contact.role}</p>
-            <div className='dossierContact_person'>
-              <p><strong>{contact.name}</strong></p>
-              <p>{lines(contact.lines)}</p>
-            </div>
+    <section
+      ref={pageRef}
+      className={`dossierPage dossierPage--contact ${overflowing ? 'dossierPage--overflow' : ''} dossierTypo`}
+      data-section='contact'
+      data-overflow-message='Cette page déborde : supprimez des blocs ou raccourcissez les textes.'
+    >
+      <div ref={columnRef} className='dossierContact'>
+        {items.map((item, index) => (
+          <div key={item.id || index} className='dossierContact_group'>
+            {item.title && <p className='dossierContact_role'>{item.title}</p>}
+            <div className='dossierContact_html' dangerouslySetInnerHTML={{ __html: sanitizeHtml(item.html) }} />
           </div>
         ))}
-
-        <div className='dossierContact_group dossierContact_group--center'>
-          <p>{infos.email}</p>
-        </div>
-        <div className='dossierContact_group dossierContact_group--center'>
-          <p>
-            {infos.name}
-            <br />
-            {infos.address.map((line, index) => <React.Fragment key={index}>{line}<br /></React.Fragment>)}
-          </p>
-        </div>
-        <div className='dossierContact_group dossierContact_group--center'>
-          <p>{infos.website}</p>
-        </div>
-        <div className='dossierContact_group dossierContact_group--center'>
-          <p className='dossierContact_role'>Crédits</p>
-          <p>{lines(infos.credits)}</p>
-        </div>
-        <div className='dossierContact_group dossierContact_group--center'>
-          <p>{lines(infos.conventions)}</p>
-        </div>
 
         {logos.length > 0 && (
           <div className='dossierContact_logos'>
