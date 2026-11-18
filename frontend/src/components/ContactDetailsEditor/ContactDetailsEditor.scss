@@ -1,6 +1,6 @@
 @import '../../utils/mixins';
 
-.creditsEditor {
+.contactDetailsEditor {
     max-width: 760px;
     margin: 0 auto;
     padding: 0 20px 60px;
@@ -104,20 +104,6 @@
 
     .trix-dialogs {
         display: block;
-    }
-
-    &_checks {
-        display: flex;
-        flex-direction: column;
-        row-gap: 6px;
-        margin-top: 12px;
-        font-size: 14px;
-
-        label {
-            display: flex;
-            align-items: center;
-            column-gap: 8px;
-        }
     }
 
     &_bar {

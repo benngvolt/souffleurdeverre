@@ -21,7 +21,7 @@ function Newsletter({ setHandleDisplayNewsletter, handleDisplayNewsletter, selec
   /* ---------------------------
   ----- RÉCUPÉRATION CONTEXT ---
   ----------------------------*/
-  const { sortedEvents, projects } = useContext(Context)
+  const { sortedEvents, projects, contactDetails } = useContext(Context)
 
   /* ---------------------------
   ----- STATES & REFS ----------
@@ -92,6 +92,52 @@ function Newsletter({ setHandleDisplayNewsletter, handleDisplayNewsletter, selec
     }
     return `${sFmt} – ${eFmt}`
   }
+
+  /* -------------------------------------------------------------
+  ----- COORDONNÉES DE CONTACT (onglet CONTACT du back-office) -----
+  --------------------------------------------------------------*/
+  // Chaque ligne devient un <p> au style en ligne (les e-mails et sites deviennent des liens), comme dans le reste de la newsletter
+  const contactBlocks = useMemo(() => {
+    const linkPattern = /([\w.+-]+@[\w-]+(?:\.[\w-]+)+)|((?:https?:\/\/|www\.)[^\s<]+|\b[a-z0-9-]+\.(?:fr|com)\b)/gi
+    const linkStyle = 'color:#000;text-decoration:underline'
+
+    const toInlineHtml = (html = '') => {
+      const clean = DOMPurify.sanitize(html, { ALLOWED_TAGS: ['div', 'p', 'br', 'strong', 'b', 'em', 'i', 'a', 'span'], ALLOWED_ATTR: ['href'] })
+      const doc = new DOMParser().parseFromString(`<body>${clean}</body>`, 'text/html')
+
+      // e-mails et adresses de sites en clair -> liens
+      const walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT)
+      const textNodes = []
+      while (walker.nextNode()) textNodes.push(walker.currentNode)
+      textNodes.forEach((node) => {
+        if (node.parentElement.closest('a') || !linkPattern.test(node.textContent)) return
+        linkPattern.lastIndex = 0
+        const fragment = doc.createDocumentFragment()
+        let last = 0
+        node.textContent.replace(linkPattern, (match, email, site, offset) => {
+          fragment.appendChild(doc.createTextNode(node.textContent.slice(last, offset)))
+          const link = doc.createElement('a')
+          link.textContent = match
+          link.setAttribute('href', email ? `mailto:${match}` : /^https?:/i.test(match) ? match : `https://${match}`)
+          fragment.appendChild(link)
+          last = offset + match.length
+          return match
+        })
+        fragment.appendChild(doc.createTextNode(node.textContent.slice(last)))
+        node.replaceWith(fragment)
+      })
+      doc.querySelectorAll('a').forEach((link) => link.setAttribute('style', linkStyle))
+
+      return [...doc.body.childNodes]
+        .map((node) => {
+          const inner = node.nodeType === Node.ELEMENT_NODE ? node.innerHTML : node.textContent
+          return inner.trim() || node.nodeType === Node.ELEMENT_NODE ? `<p style="margin:4px 0">${inner || '<br>'}</p>` : ''
+        })
+        .join('')
+    }
+
+    return ((contactDetails && contactDetails.items) || []).map((item) => ({ title: item.title || '', html: toInlineHtml(item.html) }))
+  }, [contactDetails])
 
   /* -------------------------------------------
   ----- RÉCUP IMG + SUMMARY DEPUIS projects -----
@@ -610,40 +656,12 @@ function Newsletter({ setHandleDisplayNewsletter, handleDisplayNewsletter, selec
           <div style={{width:'100%',margin:'40px auto 0 auto',textAlign:'center',fontSize:16,lineHeight:1.5}}>
             <div className="footer-brand" style={{background:'#ff8a00',color:'#000',fontWeight:700,textTransform:'uppercase',letterSpacing:'.5px',padding:'8px 12px', boxSizing:'border-box', width:'100%',margin:'0 auto 24px auto'}}>COMPAGNIE LE SOUFFLEUR DE VERRE</div>
 
-            <div style={{width:'100%',margin:'0 auto 22px auto'}}>
-              <h4 style={{margin:'0 0 10px 0',color:'#ff8a00',fontWeight:700,textTransform:'uppercase'}}>CONTACT</h4>
-              <p style={{margin:'4px 0'}}>Bertrand Renard</p>
-              <p style={{margin:'4px 0'}}>06 25 75 42 76</p>
-              <p style={{margin:'4px 0'}}><a href="mailto:ciesouffleur@gmail.com" style={{color:'#000',textDecoration:'underline'}}>theatrejp.souffleur@gmail.com</a></p>
-            </div>
-
-            <div style={{width:'100%',margin:'0 auto 22px auto'}}>
-              <h4 style={{margin:'0 0 10px 0',color:'#ff8a00',fontWeight:700,textTransform:'uppercase'}}>RESPONSABLE ARTISTIQUE</h4>
-              <p style={{margin:'4px 0'}}>Julien Rocha</p>
-              <p style={{margin:'4px 0'}}>06 61 19 39 35</p>
-              <p style={{margin:'4px 0'}}><a href="mailto:julienrocha.souffleurdeverre@gmail.com" style={{color:'#000',textDecoration:'underline'}}>julienrocha.souffleurdeverre@gmail.com</a></p>
-            </div>
-
-            <div style={{width:'100%',margin:'0 auto 22px auto'}}>
-              <h4 style={{margin:'0 0 10px 0',color:'#ff8a00',fontWeight:700,textTransform:'uppercase'}}>ADMINISTRATION DE PRODUCTION, RÉSERVATIONS PRO</h4>
-              <p style={{margin:'4px 0'}}>Cédric Veschambre</p>
-              <p style={{margin:'4px 0'}}>07 86 55 81 26</p>
-              <p style={{margin:'4px 0'}}><a href="mailto:ciesouffleur@gmail.com" style={{color:'#000',textDecoration:'underline'}}>ciesouffleur@gmail.com</a></p>
-              <p style={{margin:'4px 0'}}><a href="mailto:ciesouffleur@hotmail.fr" style={{color:'#000',textDecoration:'underline'}}>ciesouffleur@hotmail.fr</a></p>
-            </div>
-
-            {/* <div style={{width:'100%',margin:'0 auto 22px auto'}}>
-              <h4 style={{margin:'0 0 10px 0',color:'#ff8a00',fontWeight:700,textTransform:'uppercase'}}>FICHE TECHNIQUE ET ADMINISTRATION</h4>
-              <p style={{margin:'4px 0'}}><a href="mailto:ciesouffleur@hotmail.com" style={{color:'#000',textDecoration:'underline'}}>ciesouffleur@hotmail.com</a></p>
-            </div> */}
-
-            <div style={{width:'100%',margin:'8px auto 26px auto'}}>
-              <p style={{margin:'4px 0'}}>Compagnie Le <strong>Souffleur</strong> de Verre</p>
-              <p style={{margin:'4px 0'}}>36 rue de Blanzat</p>
-              <p style={{margin:'4px 0'}}>63100 Clermont-Ferrand</p>
-              {/* <p style={{margin:'4px 0'}}><a href="mailto:ciesouffleur@hotmail.fr" style={{color:'#000',textDecoration:'underline'}}>ciesouffleur@hotmail.fr</a></p> */}
-              <p style={{margin:'4px 0'}}><a href="https://souffleurdeverre.fr/" style={{color:'#000',textDecoration:'underline'}}>souffleurdeverre.fr</a></p>
-            </div>
+            {contactBlocks.map((block, index) => (
+              <div key={index} style={{width:'100%',margin: block.title ? '0 auto 22px auto' : '8px auto 26px auto'}}>
+                {block.title && <h4 style={{margin:'0 0 10px 0',color:'#ff8a00',fontWeight:700,textTransform:'uppercase'}}>{block.title.toUpperCase()}</h4>}
+                <div dangerouslySetInnerHTML={{ __html: block.html }} />
+              </div>
+            ))}
 
             <div style={{width:'100%',margin:'0 auto 24px auto',background:'#ff8a00',color:'#fff',padding:'14px 16px',boxSizing:'border-box',textAlign:'center'}}>
               <p style={{margin:0,lineHeight:1.4}}>La Compagnie Le Souffleur de verre est conventionnée avec le Ministère de la Culture - DRAC Auvergne-Rhône-Alpes, La Région Auvergne-Rhône-Alpes et la Ville de Clermont-Ferrand.</p>

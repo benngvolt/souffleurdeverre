@@ -240,7 +240,7 @@ function DossierEditor({ project, biographies, logos, draft, onBack }) {
   const [askResetGeneric, setAskResetGeneric] = useState(false);
   const [askResetSection, setAskResetSection] = useState(null); // 'cover' | 'team' | 'company' | 'calendar' | 'contact'
   const [panelEpoch, setPanelEpoch] = useState(0); // fait recharger les éditeurs de texte d'un panneau après un « revenir à l'origine »
-  const { credits } = useContext(Context);
+  const { contactDetails } = useContext(Context);
   const [askLeave, setAskLeave] = useState(false);
   const [askSaveAs, setAskSaveAs] = useState(false);
   const [exporting, setExporting] = useState(false);
@@ -365,7 +365,7 @@ function DossierEditor({ project, biographies, logos, draft, onBack }) {
   const coverText = overrides.cover || content.cover;
   const companyText = overrides.company || defaultCompany();
   const calendarText = overrides.calendar || content.calendarGroups;
-  const contactItems = overrides.contact || liveContact(credits);
+  const contactItems = overrides.contact || liveContact(contactDetails);
 
   const biographyById = useMemo(() => new Map(biographies.map((biography) => [biography._id, biography])), [biographies]);
   const teamBiographies = state ? state.teamOrder.map((id) => biographyById.get(id)).filter(Boolean) : [];

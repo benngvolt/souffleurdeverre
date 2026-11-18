@@ -11,6 +11,21 @@ export const COMPANY_PAGE = {
   photoCredit: '© Julien Bruhat',
 };
 
+/* Mentions fixes de la page contact (valeurs du dossier GYNT), ajoutées après les coordonnées du site.
+   Modifiables dossier par dossier comme le reste de la page. */
+export const CONTACT_FIXED_BLOCKS = [
+  {
+    title: 'Crédits',
+    html: '<div>Identité visuelle et logo Compagnie Souffleur de Verre © Ben Gibert</div><div>www.bengibert.com</div>',
+  },
+  {
+    title: '',
+    html:
+      '<div>La Compagnie Le Souffleur de Verre est conventionnée</div><div>avec le Ministère de la Culture/Drac Auvergne-Rhône-Alpes,</div>' +
+      '<div>la Région Auvergne-Rhône-Alpes, et la Ville de Clermont-Ferrand.</div>',
+  },
+];
+
 /* Format de page (A4 paysage). Les dimensions sont reprises dans le SCSS. */
 export const PAGE = {
   widthMm: 297,

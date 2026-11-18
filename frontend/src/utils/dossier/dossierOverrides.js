@@ -1,4 +1,4 @@
-import { COMPANY_PAGE } from '../../components/DossierGenerator/dossierConfig';
+import { COMPANY_PAGE, CONTACT_FIXED_BLOCKS } from '../../components/DossierGenerator/dossierConfig';
 
 /* Contenu « d'origine » des pages dont les textes sont modifiables dossier par dossier, et contenu effectivement
    utilisé : le texte modifié pour ce dossier s'il existe (state.overrides), sinon les données du projet / du site. */
@@ -24,11 +24,16 @@ export function defaultTeamMember(biography) {
   };
 }
 
-/* Crédits du site (toujours à jour) à afficher sur la page contact */
-export function liveContact(credits) {
-  return ((credits && credits.items) || [])
-    .filter((item) => item.showInDossier !== false)
-    .map((item, index) => ({ id: `live-${index}`, title: item.title || '', html: item.html || '' }));
+/* Page contact par défaut : les coordonnées du site (toujours à jour), puis les mentions fixes (crédits et
+   conventionnement) qui, elles, ne sont pas en base de données */
+export function liveContact(contactDetails) {
+  const live = ((contactDetails && contactDetails.items) || []).map((item, index) => ({
+    id: `live-${index}`,
+    title: item.title || '',
+    html: item.html || '',
+  }));
+  const fixed = CONTACT_FIXED_BLOCKS.map((block, index) => ({ id: `fixed-${index}`, ...block }));
+  return [...live, ...fixed];
 }
 
 /* Groupes du calendrier prêts à être affichés : sans ligne vide, sans groupe vide */

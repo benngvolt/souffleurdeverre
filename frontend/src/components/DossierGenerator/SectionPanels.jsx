@@ -1,7 +1,7 @@
 import { createPortal } from 'react-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faArrowDown, faArrowUp, faPlus, faRotateLeft, faTrashCan } from '@fortawesome/free-solid-svg-icons';
-import TrixField from '../CreditsEditor/TrixField';
+import TrixField from '../ContactDetailsEditor/TrixField';
 import { newPageId } from '../../utils/dossier/dossierState';
 
 /* Panneaux d'édition des textes des pages « automatiques » du dossier : couverture, équipe, la compagnie,
@@ -9,7 +9,7 @@ import { newPageId } from '../../utils/dossier/dossierState';
    ou du site tant qu'on n'a rien changé) ; dès qu'on le modifie, ce contenu est enregistré dans ce dossier seulement. */
 
 const SECTION_HINT =
-  'Ces modifications ne concernent que ce dossier : le projet, les biographies et les crédits du site ne sont pas modifiés. ' +
+  'Ces modifications ne concernent que ce dossier : le projet, les biographies et les coordonnées de contact du site ne sont pas modifiées. ' +
   'Si une page déborde (bandeau rouge), raccourcissez les textes.';
 
 function PanelShell({ title, label, modified, resetLabel, onReset, onClose, children }) {
@@ -354,12 +354,12 @@ export function ContactPanel({ value, modified, onChange, onReset, onClose }) {
       title='CONTACT ET CRÉDITS'
       label='Édition de la page contact'
       modified={modified}
-      resetLabel='REVENIR AUX CRÉDITS DU SITE'
+      resetLabel='REVENIR AUX COORDONNÉES DU SITE'
       onReset={onReset}
       onClose={onClose}
     >
       <p className='dossierPanel_hint'>
-        Tant que vous ne modifiez rien ici, cette page reprend automatiquement les crédits de l’onglet <strong>CRÉDITS ET CONTACT</strong> du
+        Tant que vous ne modifiez rien ici, cette page reprend automatiquement les coordonnées de l’onglet <strong>CONTACT</strong> du
         back-office.
       </p>
 
