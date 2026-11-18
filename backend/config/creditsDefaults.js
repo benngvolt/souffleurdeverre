@@ -4,13 +4,13 @@
 const DEFAULT_CREDITS = [
   {
     title: 'Responsable artistique',
-    html: '<div><strong>Julien Rocha</strong></div><div>06 61 19 39 35</div><div>julien.rocha63@gmail.com</div>',
+    html: '<div><strong>Julien Rocha</strong></div><div><br></div><div>06 61 19 39 35</div><div>julien.rocha63@gmail.com</div>',
     showOnSite: true,
     showInDossier: true,
   },
   {
     title: 'Administration de production',
-    html: '<div><strong>Cédric Veschambre</strong></div><div>07 86 55 81 26</div>',
+    html: '<div><strong>Cédric Veschambre</strong></div><div><br></div><div>07 86 55 81 26</div>',
     showOnSite: true,
     showInDossier: true,
   },
@@ -21,7 +21,7 @@ const DEFAULT_CREDITS = [
     showInDossier: true,
   },
   {
-    title: 'Site web',
+    title: '',
     html: '<div>souffleurdeverre.fr</div>',
     showOnSite: false,
     showInDossier: true,
@@ -33,7 +33,7 @@ const DEFAULT_CREDITS = [
     showInDossier: true,
   },
   {
-    title: 'Conventionnement',
+    title: '',
     html: '<div>La Compagnie Le Souffleur de Verre est conventionnée</div><div>avec le Ministère de la Culture/Drac Auvergne-Rhône-Alpes,</div><div>la Région Auvergne-Rhône-Alpes, et la Ville de Clermont-Ferrand.</div>',
     showOnSite: false,
     showInDossier: true,
