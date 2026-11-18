@@ -17,6 +17,15 @@ const LIMITS = {
   genericLabel: 200,
   genericValue: 2000,
   tagline: 1000,
+  short: 200,
+  line: 1000,
+  longText: 5000,
+  list: 30,
+  coverCredits: 10,
+  paragraphs: 10,
+  calendarGroups: 10,
+  calendarItems: 100,
+  calendarLines: 10,
 };
 const PAGE_TYPES = ['text', 'photos'];
 const ALIGNS = ['top', 'center', 'bottom'];
@@ -78,6 +87,95 @@ function validGeneric(value) {
   return { title, tagline, rows };
 }
 
+/* Textes modifiés pour ce dossier (facultatifs, section par section) */
+function validOverrides(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) fail('Textes modifiés : contenu invalide.');
+
+  const text = (field, max, where) => {
+    const content = field === undefined || field === null ? '' : field;
+    if (typeof content !== 'string' || content.length > max) fail(`${where} : texte invalide ou trop long (${max} caractères maximum).`);
+    return content;
+  };
+  const list = (field, max, where) => {
+    const content = field === undefined || field === null ? [] : field;
+    if (!Array.isArray(content) || content.length > max) fail(`${where} : liste invalide (${max} éléments maximum).`);
+    return content;
+  };
+  const object = (field, where) => {
+    if (!field || typeof field !== 'object' || Array.isArray(field)) fail(`${where} : contenu invalide.`);
+    return field;
+  };
+
+  const result = {};
+
+  if (value.cover !== undefined && value.cover !== null) {
+    const cover = object(value.cover, 'Couverture');
+    result.cover = {
+      title: text(cover.title, LIMITS.title, 'Couverture, titre'),
+      credits: list(cover.credits, LIMITS.coverCredits, 'Couverture, mentions').map((credit) => {
+        const item = object(credit, 'Couverture, mention');
+        return { label: text(item.label, LIMITS.short, 'Couverture, intitulé'), value: text(item.value, LIMITS.short, 'Couverture, nom') };
+      }),
+      notes: list(cover.notes, LIMITS.coverCredits, 'Couverture, notes').map((note) => text(note, LIMITS.line, 'Couverture, note')),
+    };
+  }
+
+  if (value.team !== undefined && value.team !== null) {
+    const seen = new Set();
+    result.team = list(value.team, LIMITS.teamMembers, 'Équipe').map((member) => {
+      const item = object(member, 'Équipe');
+      if (!mongoose.isValidObjectId(item.bioId)) fail('Équipe : biographie invalide.');
+      const bioId = String(item.bioId);
+      if (seen.has(bioId)) fail('Équipe : biographie en double.');
+      seen.add(bioId);
+      return {
+        bioId,
+        name: text(item.name, LIMITS.short, 'Équipe, nom'),
+        role: text(item.role, LIMITS.short, 'Équipe, fonction'),
+        html: text(item.html, LIMITS.longText, 'Équipe, biographie'),
+      };
+    });
+  }
+
+  if (value.company !== undefined && value.company !== null) {
+    const company = object(value.company, 'La compagnie');
+    result.company = {
+      title: text(company.title, LIMITS.title, 'La compagnie, titre'),
+      paragraphs: list(company.paragraphs, LIMITS.paragraphs, 'La compagnie, paragraphes').map((paragraph) =>
+        text(paragraph, LIMITS.longText, 'La compagnie, paragraphe')
+      ),
+      quote: text(company.quote, LIMITS.longText, 'La compagnie, citation'),
+      signature: text(company.signature, LIMITS.short, 'La compagnie, signature'),
+      photoCredit: text(company.photoCredit, LIMITS.short, 'La compagnie, crédit photo'),
+    };
+  }
+
+  if (value.calendar !== undefined && value.calendar !== null) {
+    result.calendar = list(value.calendar, LIMITS.calendarGroups, 'Calendrier').map((group) => {
+      const entry = object(group, 'Calendrier');
+      return {
+        type: text(entry.type, LIMITS.short, 'Calendrier, intitulé'),
+        items: list(entry.items, LIMITS.calendarItems, 'Calendrier, dates').map((item) => {
+          const row = object(item, 'Calendrier, ligne');
+          return {
+            dates: text(row.dates, LIMITS.short, 'Calendrier, dates'),
+            lines: list(row.lines, LIMITS.calendarLines, 'Calendrier, lignes').map((line) => text(line, LIMITS.line, 'Calendrier, ligne')),
+          };
+        }),
+      };
+    });
+  }
+
+  if (value.contact !== undefined && value.contact !== null) {
+    result.contact = list(value.contact, LIMITS.list, 'Contact').map((item) => {
+      const row = object(item, 'Contact');
+      return { title: text(row.title, LIMITS.short, 'Contact, titre'), html: text(row.html, LIMITS.longText, 'Contact, texte') };
+    });
+  }
+
+  return result;
+}
+
 /* Vérifie et nettoie le contenu envoyé par l'éditeur (jamais de confiance dans le client) */
 function validContent(body) {
   const cover = validPhoto(body.cover || {}, 'Couverture');
@@ -126,7 +224,9 @@ function validContent(body) {
 
   const generic = body.generic === undefined || body.generic === null ? undefined : validGeneric(body.generic);
 
-  return { cover, middle, teamOrder, generic };
+  const overrides = body.overrides === undefined || body.overrides === null ? undefined : validOverrides(body.overrides);
+
+  return { cover, middle, teamOrder, generic, overrides };
 }
 
 function respondError(res, error, fallback) {
@@ -247,6 +347,8 @@ exports.updateDossier = async (req, res) => {
     dossier.teamOrder = content.teamOrder;
     // un ancien formulaire qui n'envoie pas cette page ne doit pas l'effacer
     if (content.generic !== undefined) dossier.generic = content.generic;
+    // idem pour les textes modifiés : un objet vide efface toutes les modifications
+    if (content.overrides !== undefined) dossier.overrides = content.overrides;
     await dossier.save();
     return res.status(200).json(dossier.toObject());
   } catch (error) {
@@ -286,6 +388,7 @@ exports.duplicateDossier = async (req, res) => {
       format: source.format,
       cover: source.cover,
       generic: source.generic,
+      overrides: source.overrides,
       middle: source.middle,
       teamOrder: source.teamOrder,
     });

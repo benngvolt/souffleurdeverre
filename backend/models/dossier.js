@@ -56,6 +56,61 @@ const genericSchema = new mongoose.Schema(
   { _id: false }
 );
 
+// Textes modifiés pour ce dossier. Chaque section est facultative : absente, elle suit les données du projet
+// (couverture, équipe, calendrier), les textes fixes de la compagnie, ou les crédits du site (page contact).
+const overridesSchema = new mongoose.Schema(
+  {
+    cover: {
+      type: new mongoose.Schema(
+        {
+          title: { type: String, default: '' },
+          credits: { type: [new mongoose.Schema({ label: String, value: String }, { _id: false })], default: [] },
+          notes: { type: [String], default: [] },
+        },
+        { _id: false }
+      ),
+      default: undefined,
+    },
+    team: {
+      type: [new mongoose.Schema({ bioId: String, name: String, role: String, html: String }, { _id: false })],
+      default: undefined,
+    },
+    company: {
+      type: new mongoose.Schema(
+        {
+          title: { type: String, default: '' },
+          paragraphs: { type: [String], default: [] },
+          quote: { type: String, default: '' },
+          signature: { type: String, default: '' },
+          photoCredit: { type: String, default: '' },
+        },
+        { _id: false }
+      ),
+      default: undefined,
+    },
+    calendar: {
+      type: [
+        new mongoose.Schema(
+          {
+            type: { type: String, default: '' },
+            items: {
+              type: [new mongoose.Schema({ dates: String, lines: { type: [String], default: [] } }, { _id: false })],
+              default: [],
+            },
+          },
+          { _id: false }
+        ),
+      ],
+      default: undefined,
+    },
+    contact: {
+      type: [new mongoose.Schema({ title: String, html: String }, { _id: false })],
+      default: undefined,
+    },
+  },
+  { _id: false }
+);
+
 const dossierSchema = new mongoose.Schema(
   {
     project: { type: mongoose.Schema.Types.ObjectId, ref: 'Project', required: true, index: true },
@@ -63,6 +118,7 @@ const dossierSchema = new mongoose.Schema(
     format: { type: String, enum: ['A4-RVB'], default: 'A4-RVB' },
     cover: { type: photoSchema, default: () => ({}) },
     generic: { type: genericSchema, default: undefined },
+    overrides: { type: overridesSchema, default: undefined },
     middle: { type: [pageSchema], default: [] },
     teamOrder: { type: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Biography' }], default: [] },
     // permet de faire évoluer le format des brouillons plus tard
