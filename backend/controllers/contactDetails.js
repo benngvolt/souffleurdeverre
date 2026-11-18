@@ -1,7 +1,7 @@
-const Credits = require('../models/credits');
-const { DEFAULT_CREDITS } = require('../config/creditsDefaults');
+const ContactDetails = require('../models/contactDetails');
+const { DEFAULT_CONTACT_DETAILS } = require('../config/contactDetailsDefaults');
 
-/* Crédits et contact : lecture publique (modale Contact du site), modification réservée à l'administrateur. */
+/* Coordonnées de contact : lecture publique (modale Contact du site, newsletter), modification réservée à l'administrateur. */
 
 const KEY = 'main';
 const LIMITS = { items: 30, title: 120, html: 5000 };
@@ -13,7 +13,7 @@ function fail(message) {
 }
 
 function validItems(value) {
-  if (!Array.isArray(value)) fail('La liste des crédits est invalide.');
+  if (!Array.isArray(value)) fail('La liste des coordonnées est invalide.');
   if (value.length > LIMITS.items) fail(`La liste est limitée à ${LIMITS.items} blocs.`);
 
   return value.map((item, index) => {
@@ -26,52 +26,42 @@ function validItems(value) {
     if (typeof html !== 'string' || html.length > LIMITS.html) fail(`${where} : texte limité à ${LIMITS.html} caractères.`);
     if (!title.trim() && !html.trim()) fail(`${where} : le titre et le texte sont vides.`);
 
-    return {
-      title: title.trim(),
-      html,
-      showOnSite: item.showOnSite !== false,
-      showInDossier: item.showInDossier !== false,
-    };
+    return { title: title.trim(), html };
   });
 }
 
 function toResponse(doc) {
-  if (!doc) return { items: DEFAULT_CREDITS.map((item) => ({ ...item })), updatedAt: null, isDefault: true };
+  if (!doc) return { items: DEFAULT_CONTACT_DETAILS.map((item) => ({ ...item })), updatedAt: null, isDefault: true };
 
   return {
-    items: (doc.items || []).map((item) => ({
-      title: item.title || '',
-      html: item.html || '',
-      showOnSite: item.showOnSite !== false,
-      showInDossier: item.showInDossier !== false,
-    })),
+    items: (doc.items || []).map((item) => ({ title: item.title || '', html: item.html || '' })),
     updatedAt: doc.updatedAt || null,
     isDefault: false,
   };
 }
 
-/*------------------
------ GET CREDITS ---
-------------------*/
+/*-----------------------------
+----- GET CONTACT DETAILS ------
+-----------------------------*/
 
-exports.getCredits = async (req, res) => {
+exports.getContactDetails = async (req, res) => {
   try {
-    const doc = await Credits.findOne({ key: KEY }).lean();
+    const doc = await ContactDetails.findOne({ key: KEY }).lean();
     return res.status(200).json(toResponse(doc));
   } catch (error) {
     console.error(error);
-    return res.status(500).json({ message: 'Impossible de charger les crédits.' });
+    return res.status(500).json({ message: 'Impossible de charger les coordonnées de contact.' });
   }
 };
 
-/*---------------------
------ UPDATE CREDITS ---
----------------------*/
+/*--------------------------------
+----- UPDATE CONTACT DETAILS ------
+--------------------------------*/
 
-exports.updateCredits = async (req, res) => {
+exports.updateContactDetails = async (req, res) => {
   try {
     const items = validItems((req.body || {}).items);
-    const doc = await Credits.findOneAndUpdate(
+    const doc = await ContactDetails.findOneAndUpdate(
       { key: KEY },
       { $set: { items, updatedAt: new Date() }, $setOnInsert: { key: KEY } },
       { upsert: true, new: true, lean: true }
@@ -80,6 +70,6 @@ exports.updateCredits = async (req, res) => {
   } catch (error) {
     if (error instanceof ValidationError) return res.status(400).json({ message: error.message });
     console.error(error);
-    return res.status(500).json({ message: "Impossible d'enregistrer les crédits." });
+    return res.status(500).json({ message: "Impossible d'enregistrer les coordonnées de contact." });
   }
 };

@@ -9,7 +9,7 @@ const projectsRoutes = require('./routes/projects');
 const biographiesRoutes = require('./routes/biographies');
 const logosRoutes = require('./routes/logos');
 const dossiersRoutes = require('./routes/dossiers');
-const creditsRoutes = require('./routes/credits');
+const contactDetailsRoutes = require('./routes/contactDetails');
 const backupRoutes = require('./routes/backup');
 const usersRoutes = require('./routes/users');
 const newslettersRoutes = require('./routes/newsletters');
@@ -68,7 +68,7 @@ app.use('/api/users', loginLimiter, usersRoutes);
 app.use('/api/projects', projectsRoutes);
 app.use('/api/biographies', biographiesRoutes);
 app.use('/api/logos', logosRoutes);
-app.use('/api/credits', creditsRoutes);
+app.use('/api/contactDetails', contactDetailsRoutes);
 
 // Une sauvegarde complète n'a pas lieu d'être déclenchée plus de quelques fois par heure
 const backupLimiter = rateLimit({
