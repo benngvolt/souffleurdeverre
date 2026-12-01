@@ -3,17 +3,14 @@
 // Dates passées du calendrier : tout en gris, sans les couleurs d'accent du site
 $pastGrey: #666666;
 
-.actualite_container_pastDates {
-    .actualite_container_yearContainer_monthContainer {
-        border-top-color: $pastGrey;
+// les mois suivant le bandeau d'une saison précédente n'ont pas besoin d'un second filet
+.actualite_container_pastDates .actualite_container_yearContainer_monthContainer:first-child {
+    border-top: none;
+    margin-top: 0;
+}
 
-        // les mois qui suivent le bandeau de la saison n'ont pas besoin d'un second filet
-        &:first-child {
-            border-top: none;
-            margin-top: 0;
-        }
-    }
-
+// Mois dont toutes les dates sont passées
+.actualite_container_yearContainer_monthContainer--past {
     .actualite_container_yearContainer_monthContainer_month {
         color: $pastGrey;
 
@@ -23,25 +20,26 @@ $pastGrey: #666666;
             color: $colorLightGrey;
         }
     }
+}
 
-    .actualite_container_yearContainer_monthContainer_events_eventContainer {
-        p, a, a *, svg {
-            color: $pastGrey;
-        }
+// Carte d'une date passée
+.actualite_container_yearContainer_monthContainer_events_eventContainer.eventCard--past {
+    p, a, a *, svg {
+        color: $pastGrey;
+    }
 
-        // au survol, les liens foncent simplement
-        @include hoverable {
-            a:hover,
-            a:hover *,
-            a *:hover {
-                color: $colorDarkGrey;
-            }
+    // au survol, les liens foncent simplement
+    @include hoverable {
+        a:hover,
+        a:hover *,
+        a *:hover {
+            color: $colorDarkGrey;
         }
+    }
 
-        // pastilles « Représentation », « Résidence », « Sortie de résidence »
-        p[class*='_type'] {
-            background-color: $pastGrey;
-            color: $colorLightGrey;
-        }
+    // pastilles « Représentation », « Résidence », « Sortie de résidence »
+    p[class*='_type'] {
+        background-color: $pastGrey;
+        color: $colorLightGrey;
     }
 }

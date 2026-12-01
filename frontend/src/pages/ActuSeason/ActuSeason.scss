@@ -14,7 +14,7 @@
     &_container {
         width: 100%;
 
-        // « Dates passées », en bas de page : un volet, puis un volet par saison
+        // « Saisons précédentes », en bas de page : un volet, puis un volet par saison
         &_pastDates {
             // Les bandeaux débordent des marges latérales de la page (6 % de .actualite = 6 % / 0,88 de ce bloc)
             margin: 45px calc(-6% / 0.88);

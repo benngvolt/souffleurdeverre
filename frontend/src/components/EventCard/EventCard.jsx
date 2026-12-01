@@ -4,7 +4,7 @@ import IsALink from '../../components/IsALink/IsALink';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faCalendarPlus } from '@fortawesome/free-solid-svg-icons';
 
-function EventCard({ event, months, googleEventCalendarUrlMount }) {
+function EventCard({ event, months, googleEventCalendarUrlMount, isPast = false }) {
   const eventKey = `${event.project._id}-${event.startDate}-${event.endDate}-${event.type}`;
 
   function slugify(text) {
@@ -26,7 +26,7 @@ function EventCard({ event, months, googleEventCalendarUrlMount }) {
   return (
     <div
       key={eventKey}
-      className='actualite_container_yearContainer_monthContainer_events_eventContainer'
+      className={`actualite_container_yearContainer_monthContainer_events_eventContainer${isPast ? ' eventCard--past' : ''}`}
     >
       {event.startDate !== event.endDate ? (
         <p className='actualite_container_yearContainer_monthContainer_events_eventContainer_residenciesBox_dates'>

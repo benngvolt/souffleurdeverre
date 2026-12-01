@@ -98,27 +98,31 @@ function ActuSeason() {
     return eventEndDate < today;
   };
 
-  // Saisons en cours et à venir : uniquement les évènements pas encore terminés
+  // Saisons en cours et à venir : toutes leurs dates, y compris celles déjà passées (affichées en gris)
   const seasonsWithMonths = useMemo(() => {
     return (seasonBuckets || []).map((season) => ({
       ...season,
-      groupedByMonth: groupEventsByMonth((season.events || []).filter((event) => !isOver(event))),
+      groupedByMonth: groupEventsByMonth(season.events || []),
     }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [seasonBuckets, today]);
+  }, [seasonBuckets]);
 
-  // Dates passées (saison en cours et saisons précédentes), de la saison la plus récente à la plus ancienne
+  // Saisons précédentes, de la plus récente à la plus ancienne
   const pastSeasons = useMemo(() => {
+    // une date à cheval sur deux saisons, déjà affichée plus haut, n'est pas répétée ici
+    const alreadyShown = new Set((seasonBuckets || []).flatMap((season) => season.events));
     const bySeason = new Map();
 
-    (seasonEvents || []).filter(isOver).forEach((event) => {
-      // Saison d'août à juillet, comme pour les saisons à venir
-      const [year, month] = event.startDate.split('-').map(Number);
-      const seasonStartYear = month >= 8 ? year : year - 1;
+    (seasonEvents || [])
+      .filter((event) => isOver(event) && !alreadyShown.has(event))
+      .forEach((event) => {
+        // Saison d'août à juillet, comme pour la saison en cours
+        const [year, month] = event.startDate.split('-').map(Number);
+        const seasonStartYear = month >= 8 ? year : year - 1;
 
-      if (!bySeason.has(seasonStartYear)) bySeason.set(seasonStartYear, []);
-      bySeason.get(seasonStartYear).push(event);
-    });
+        if (!bySeason.has(seasonStartYear)) bySeason.set(seasonStartYear, []);
+        bySeason.get(seasonStartYear).push(event);
+      });
 
     return Array.from(bySeason.entries())
       .sort(([a], [b]) => b - a)
@@ -129,13 +133,14 @@ function ActuSeason() {
         groupedByMonth: groupEventsByMonth(events).reverse(),
       }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [seasonEvents, today]);
+  }, [seasonEvents, seasonBuckets, today]);
 
-  const renderMonthBlock = (season, monthBlock, isPast = false) => (
+  const renderMonthBlock = (season, monthBlock) => (
     <div
-      key={`${season.seasonStartYear}-${isPast ? 'past-' : ''}${monthBlock.key}`}
+      key={`${season.seasonStartYear}-${monthBlock.key}`}
       className={
-        isPast
+        // le mois n'est grisé que lorsque toutes ses dates sont passées
+        monthBlock.events.every(isOver)
           ? 'actualite_container_yearContainer_monthContainer actualite_container_yearContainer_monthContainer--past'
           : 'actualite_container_yearContainer_monthContainer'
       }
@@ -149,6 +154,7 @@ function ActuSeason() {
           <EventCard
             key={`${event.project._id}-${event.startDate}-${event.endDate}-${event.type}`}
             event={event}
+            isPast={isOver(event)}
             months={months}
             googleEventCalendarUrlMount={googleEventCalendarUrlMount}
           />
@@ -176,23 +182,17 @@ function ActuSeason() {
             {season.groupedByMonth.map((monthBlock) =>
               renderMonthBlock(season, monthBlock)
             )}
-
-            {season.groupedByMonth.length === 0 && (
-              <p style={{ marginTop: '1rem' }}>
-                Aucune date programmée sur cette saison.
-              </p>
-            )}
           </div>
         ))}
 
         {pastSeasons.length > 0 && (
           <div className='actualite_container_pastDates'>
-            <Collapse title='DATES PASSÉES' style='light' lazy>
+            <Collapse title='SAISONS PRÉCÉDENTES' style='light' lazy>
               {pastSeasons.map((season) => (
                 <div key={season.seasonStartYear} className='actualite_container_pastDates_season'>
                   <Collapse title={season.label} style='line' lazy>
                     {season.groupedByMonth.map((monthBlock) =>
-                      renderMonthBlock(season, monthBlock, true)
+                      renderMonthBlock(season, monthBlock)
                     )}
                   </Collapse>
                 </div>
