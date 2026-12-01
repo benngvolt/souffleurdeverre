@@ -131,6 +131,9 @@ function validMediation(body) {
   };
 }
 
+// exposée pour les scripts (jeu de données de test) : mêmes contrôles que l'API
+exports.validMediation = validMediation;
+
 function respondError(res, error, fallback) {
   if (error instanceof ValidationError) return res.status(400).json({ error: error.message });
   console.error(error);
