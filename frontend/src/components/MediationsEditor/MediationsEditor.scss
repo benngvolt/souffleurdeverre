@@ -74,7 +74,8 @@
     }
 
     input:not([type='checkbox']),
-    select {
+    select,
+    textarea {
         width: 100%;
         min-width: 0;
         box-sizing: border-box;
@@ -87,6 +88,10 @@
         color: $colorDarkGrey;
     }
 
+    textarea {
+        resize: vertical;
+    }
+
     &_field {
         display: flex;
         flex-direction: column;
@@ -94,6 +99,18 @@
 
         label {
             font-size: 15px;
+        }
+    }
+
+    &_check {
+        display: flex;
+        align-items: center;
+        column-gap: 8px;
+        font-size: 15px;
+
+        input {
+            flex-shrink: 0;
+            accent-color: black;
         }
     }
 
@@ -126,6 +143,16 @@
             display: flex;
             align-items: center;
             column-gap: 6px;
+
+            &--person {
+                flex-wrap: wrap;
+                row-gap: 6px;
+
+                input {
+                    flex: 1 1 160px;
+                    width: auto;
+                }
+            }
         }
     }
 
@@ -181,36 +208,6 @@
             @include Button2;
             padding-top: 0;
             padding-bottom: 0;
-        }
-    }
-
-    &_projects {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-        gap: 8px 24px;
-        margin: 0;
-        padding: 0;
-        list-style: none;
-
-        label {
-            display: flex;
-            align-items: center;
-            column-gap: 8px;
-            font-size: 16px;
-            text-transform: uppercase;
-
-            @include hoverable {
-                cursor: pointer;
-            }
-
-            input {
-                flex-shrink: 0;
-                accent-color: black;
-            }
-
-            span {
-                overflow-wrap: anywhere;
-            }
         }
     }
 
@@ -277,5 +274,133 @@
                 }
             }
         }
+    }
+}
+
+/* ---------- Dates : pastilles, calendrier, période ---------- */
+
+.mediationDates {
+    display: flex;
+    flex-direction: column;
+    row-gap: 12px;
+
+    &_chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    &_chip {
+        display: inline-flex;
+        align-items: center;
+        column-gap: 4px;
+        padding: 2px 4px 2px 10px;
+        background-color: $colorTwo;
+        font-size: 15px;
+
+        button {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 24px;
+            height: 24px;
+            padding: 0;
+            border: none;
+            background: none;
+            color: $colorDarkGrey;
+
+            @include hoverable {
+                cursor: pointer;
+                color: $colorOne;
+            }
+        }
+    }
+
+    &_calendar {
+        width: 100%;
+        max-width: 300px;
+
+        &_header {
+            display: flex;
+            align-items: center;
+            column-gap: 4px;
+            margin-bottom: 6px;
+
+            select {
+                flex: 1 1 0;
+                width: auto;
+                text-transform: capitalize;
+            }
+        }
+
+        &_grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 2px;
+        }
+
+        &_weekday {
+            text-align: center;
+            font-size: 13px;
+            font-weight: bold;
+            color: $colorMediumGrey;
+        }
+
+        &_day {
+            height: 34px;
+            padding: 0;
+            border: none;
+            background-color: $colorTwo;
+            font-family: 'MainFont_light';
+            font-size: 15px;
+            color: $colorDarkGrey;
+
+            @include hoverable {
+                cursor: pointer;
+                background-color: $colorSix;
+            }
+
+            &--range {
+                background-color: rgba(0, 240, 255, 0.4);
+            }
+
+            &--selected {
+                background-color: $colorDarkGrey;
+                color: $colorLightGrey;
+                font-weight: bold;
+
+                @include hoverable {
+                    background-color: $colorOne;
+                }
+            }
+        }
+    }
+
+    &_range {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px 12px;
+        font-size: 15px;
+
+        label {
+            display: flex;
+            align-items: center;
+            column-gap: 6px;
+        }
+
+        input {
+            width: auto;
+        }
+    }
+
+    &_error {
+        margin: 0;
+        font-size: 14px;
+        font-weight: bold;
+        color: $colorOne;
     }
 }

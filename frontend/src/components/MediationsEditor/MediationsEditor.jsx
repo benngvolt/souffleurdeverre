@@ -1,19 +1,20 @@
-import { useCallback, useContext, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faPenToSquare, faTrashCan } from '@fortawesome/free-solid-svg-icons';
 import MediationForm from './MediationForm';
 import ConfirmBox from '../ConfirmBox/ConfirmBox';
-import { Context } from '../../utils/Context';
 import { apiFetch } from '../../utils/api';
+import { categoryLabel } from '../../utils/mediations';
 
-/* Résumé sous le nom : spectacles associés et nombre de destinations */
-function details(mediation, projects) {
-    const titles = (mediation.relatedProjects || [])
-        .map((id) => (projects || []).find((project) => project._id === id)?.title)
-        .filter(Boolean);
+/* Résumé sous le nom : rubrique, information supplémentaire et nombre de destinations */
+function details(mediation) {
     const count = (mediation.workshopDestinations || []).length;
 
-    return [mediation.workshopInfo, titles.join(', '), count ? `${count} destination${count > 1 ? 's' : ''}` : '']
+    return [
+        mediation.category ? categoryLabel(mediation.category) : '⚠ Rubrique à choisir',
+        mediation.workshopInfo,
+        count ? `${count} destination${count > 1 ? 's' : ''}` : '',
+    ]
         .filter(Boolean)
         .join(' · ');
 }
@@ -21,8 +22,6 @@ function details(mediation, projects) {
 /* Onglet « MÉDIATIONS » du back-office : liste des ateliers, ajout, modification, suppression.
    Les médiations ne sont pas publiques : elles sont chargées ici, avec l'authentification. */
 function MediationsEditor() {
-    const { projects } = useContext(Context);
-
     const [mediations, setMediations] = useState(null);
     const [errorMessage, setErrorMessage] = useState('');
     const [editing, setEditing] = useState(null); // { mediation: null (ajout) ou médiation } | null
@@ -96,7 +95,7 @@ function MediationsEditor() {
                     <li key={mediation._id} className='editSection_content_mediations_mediationsList_item'>
                         <div className='editSection_content_mediations_mediationsList_item_info'>
                             <p className='editSection_content_mediations_mediationsList_item_name'>{mediation.workshopName}</p>
-                            <p className='editSection_content_mediations_mediationsList_item_details'>{details(mediation, projects)}</p>
+                            <p className='editSection_content_mediations_mediationsList_item_details'>{details(mediation)}</p>
                         </div>
                         <div className='editSection_content_mediations_mediationsList_item_buttons'>
                             <button type='button' aria-label='Modifier cette médiation' onClick={() => setEditing({ mediation })}>

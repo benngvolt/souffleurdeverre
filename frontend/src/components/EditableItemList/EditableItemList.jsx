@@ -1,5 +1,5 @@
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faPenToSquare, faTrashCan } from '@fortawesome/free-solid-svg-icons';
+import { faCopy, faPenToSquare, faTrashCan } from '@fortawesome/free-solid-svg-icons';
 
 // Liste compacte d'éléments (lieux de résidence, de représentation...) : un résumé par ligne,
 // avec modifier / supprimer. Le formulaire complet n'est affiché qu'à la demande par le parent.
@@ -10,7 +10,7 @@ function EditableItemList({ items, noun, emptyText, addLabel, addClassName, onAd
                 <p className='projectForm_itemList_empty'>{emptyText}</p>
             ) : (
                 <ul className='projectForm_itemList_items'>
-                    {items.map(({ key, title, subtitle, onEdit, onDelete }) => (
+                    {items.map(({ key, title, subtitle, onEdit, onDelete, onDuplicate }) => (
                         <li key={key} className='projectForm_itemList_item'>
                             <button
                                 type='button'
@@ -25,6 +25,11 @@ function EditableItemList({ items, noun, emptyText, addLabel, addClassName, onAd
                                 <button type='button' aria-label={`Modifier ${noun}`} onClick={onEdit}>
                                     <FontAwesomeIcon icon={faPenToSquare} />
                                 </button>
+                                {onDuplicate && (
+                                    <button type='button' aria-label={`Dupliquer ${noun}`} title='Dupliquer' onClick={onDuplicate}>
+                                        <FontAwesomeIcon icon={faCopy} />
+                                    </button>
+                                )}
                                 <button type='button' aria-label={`Supprimer ${noun}`} onClick={onDelete}>
                                     <FontAwesomeIcon icon={faTrashCan} />
                                 </button>

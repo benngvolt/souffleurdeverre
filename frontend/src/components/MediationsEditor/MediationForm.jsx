@@ -1,16 +1,17 @@
 import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import DestinationsEditor from './DestinationsEditor';
+import StakeholdersField from './StakeholdersField';
 import TrixField from '../TrixField/TrixField';
 import ConfirmBox from '../ConfirmBox/ConfirmBox';
 import { Context } from '../../utils/Context';
 import { apiFetch } from '../../utils/api';
-import { toMediationForm, toMediationPayload } from '../../utils/mediations';
+import { CATEGORIES, categoryLabel, toMediationForm, toMediationPayload } from '../../utils/mediations';
 import '../ProjectForm/ProjectForm.scss';
 import './MediationsEditor.scss';
 
 /* Ajout / modification d'une médiation. `mediation` vaut null pour un ajout. */
 function MediationForm({ mediation, onClose, onSaved }) {
-    const { projects, biographies } = useContext(Context);
+    const { biographies } = useContext(Context);
 
     const [form, setForm] = useState(() => toMediationForm(mediation));
     const initialJson = useRef(null);
@@ -32,27 +33,20 @@ function MediationForm({ mediation, onClose, onSaved }) {
         return () => window.removeEventListener('beforeunload', warn);
     }, [dirty]);
 
-    const sortedProjects = useMemo(
-        () => [...(projects || [])].sort((a, b) => a.title.localeCompare(b.title, 'fr')),
-        [projects]
-    );
-    const stakeholderSuggestions = useMemo(
-        () => [...new Set((biographies || []).map((bio) => `${bio.name || ''} ${bio.surname || ''}`.trim()).filter(Boolean))],
-        [biographies]
-    );
+    // Noms de l'équipe proposés pour les intervenants, avec la fonction indiquée dans leur biographie
+    const stakeholderSuggestions = useMemo(() => {
+        const known = new Map();
+        (biographies || []).forEach((bio) => {
+            const name = `${bio.name || ''} ${bio.surname || ''}`.trim();
+            if (name && !known.has(name)) known.set(name, { name, role: bio.role || '' });
+        });
+        return [...known.values()];
+    }, [biographies]);
 
     const change = (changes) => {
         setErrorMessage('');
         setForm((previous) => ({ ...previous, ...changes }));
     };
-
-    function toggleProject(id) {
-        change({
-            relatedProjects: form.relatedProjects.includes(id)
-                ? form.relatedProjects.filter((current) => current !== id)
-                : [...form.relatedProjects, id],
-        });
-    }
 
     function leave() {
         if (dirty) setAskLeave(true);
@@ -64,6 +58,10 @@ function MediationForm({ mediation, onClose, onSaved }) {
         if (saving) return;
 
         const payload = toMediationPayload(form);
+        if (!payload.category) {
+            setErrorMessage('Choisissez la rubrique de la médiation.');
+            return;
+        }
         if (!payload.workshopName) {
             setErrorMessage('Le nom de l’atelier est obligatoire.');
             return;
@@ -102,6 +100,15 @@ function MediationForm({ mediation, onClose, onSaved }) {
 
             <section className='mediationForm_section'>
                 <div className='mediationForm_field'>
+                    <label htmlFor='mediation-category'>RUBRIQUE*</label>
+                    <select id='mediation-category' value={form.category} onChange={(event) => change({ category: event.target.value })}>
+                        <option value=''></option>
+                        {CATEGORIES.map((category) => (
+                            <option key={category} value={category}>{categoryLabel(category)}</option>
+                        ))}
+                    </select>
+                </div>
+                <div className='mediationForm_field'>
                     <label htmlFor='mediation-name'>NOM DE L'ATELIER*</label>
                     <input
                         id='mediation-name'
@@ -110,6 +117,10 @@ function MediationForm({ mediation, onClose, onSaved }) {
                         value={form.workshopName}
                         onChange={(event) => change({ workshopName: event.target.value })}
                     />
+                    <p className='mediationForm_hint'>
+                        Titre dans le bilan. Pour un atelier autour d'un spectacle, saisissez le nom du spectacle : les fiches
+                        portant le même nom sont regroupées sous un seul titre.
+                    </p>
                 </div>
                 <div className='mediationForm_field'>
                     <label htmlFor='mediation-info'>INFORMATION SUPPLÉMENTAIRE</label>
@@ -120,26 +131,21 @@ function MediationForm({ mediation, onClose, onSaved }) {
                         value={form.workshopInfo}
                         onChange={(event) => change({ workshopInfo: event.target.value })}
                     />
+                    <p className='mediationForm_hint'>
+                        Affichée sous le titre. Quand plusieurs fiches portent le même nom, elle les distingue (ex. « Résidence d'écriture »).
+                    </p>
                 </div>
             </section>
 
             <section className='mediationForm_section'>
-                <h3 className='mediationForm_section_title'>AUTOUR DES SPECTACLES</h3>
-                {sortedProjects.length === 0 && <p className='mediationForm_hint'>Aucun projet pour le moment.</p>}
-                <ul className='mediationForm_projects'>
-                    {sortedProjects.map((project) => (
-                        <li key={project._id}>
-                            <label>
-                                <input
-                                    type='checkbox'
-                                    checked={form.relatedProjects.includes(project._id)}
-                                    onChange={() => toggleProject(project._id)}
-                                />
-                                <span>{project.title}</span>
-                            </label>
-                        </li>
-                    ))}
-                </ul>
+                <StakeholdersField
+                    id='mediation-stakeholders'
+                    label='INTERVENANTS DE L’ATELIER'
+                    hint='Repris par toutes les destinations qui n’ont pas leurs propres intervenants.'
+                    values={form.workshopStakeholders}
+                    onChange={(workshopStakeholders) => change({ workshopStakeholders })}
+                    suggestions={stakeholderSuggestions}
+                />
             </section>
 
             <section className='mediationForm_section'>
@@ -147,12 +153,13 @@ function MediationForm({ mediation, onClose, onSaved }) {
                 <DestinationsEditor
                     destinations={form.workshopDestinations}
                     onChange={(workshopDestinations) => change({ workshopDestinations })}
+                    category={form.category}
                     stakeholderSuggestions={stakeholderSuggestions}
                 />
             </section>
 
             <section className='mediationForm_section'>
-                <h3 className='mediationForm_section_title'>DESCRIPTION DU PROJET</h3>
+                <h3 className='mediationForm_section_title'>DESCRIPTION DE L’ATELIER</h3>
                 <TrixField
                     id='mediation-description'
                     value={form.workshopDescription}
