@@ -181,7 +181,7 @@ function MiddlePageFrame({ page, index, count, onEdit, onDelete, children }) {
 }
 
 /* Invite « Enregistrer sous… » : demande le nom du nouveau brouillon */
-function NamePrompt({ initialName, onConfirm, onCancel }) {
+export function NamePrompt({ initialName, onConfirm, onCancel }) {
   const [value, setValue] = useState(initialName);
 
   return createPortal(

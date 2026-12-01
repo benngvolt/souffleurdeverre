@@ -224,6 +224,11 @@ $dossierMagenta: #ff00ff;
                 padding: 8px 10px;
             }
 
+            &--active {
+                background: $colorDarkGrey;
+                color: white;
+            }
+
             &--primary {
                 margin-left: 12px;
                 background: $colorDarkGrey;

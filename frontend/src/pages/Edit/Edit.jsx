@@ -6,6 +6,7 @@ import ConfirmBox from '../../components/ConfirmBox/ConfirmBox';
 import ProjectForm from '../../components/ProjectForm/ProjectForm';
 import Newsletter from '../../components/Newsletter/Newsletter';
 import DossierGenerator from '../../components/DossierGenerator/DossierGenerator';
+import BilanGenerator from '../../components/BilanGenerator/BilanGenerator';
 import ContactDetailsEditor from '../../components/ContactDetailsEditor/ContactDetailsEditor';
 import MediationsEditor from '../../components/MediationsEditor/MediationsEditor';
 import { apiFetch } from '../../utils/api';
@@ -296,6 +297,13 @@ function Edit() {
                             >
                                 GÉNÉRATEUR DE DOSSIER
                             </button>
+                            <button
+                                type='button'
+                                className={activeSection === 'bilan' ? 'editSection_sidebar_item editSection_sidebar_item--active' : 'editSection_sidebar_item'}
+                                onClick={() => setActiveSection('bilan')}
+                            >
+                                GÉNÉRATEUR DE BILAN ARTISTIQUE
+                            </button>
                         </nav>
 
                         <div className='editSection_content'>
@@ -464,6 +472,8 @@ function Edit() {
                             {activeSection === 'contactDetails' && <ContactDetailsEditor />}
 
                             {activeSection === 'dossier' && <DossierGenerator />}
+
+                            {activeSection === 'bilan' && <BilanGenerator />}
 
                             {activeSection === 'biographies' && (
                                 <div className='editSection_content_bios'>

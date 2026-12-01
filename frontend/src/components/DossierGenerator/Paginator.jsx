@@ -156,7 +156,9 @@ export default function Paginator({ blocks, widthMm, firstCapacityMm, capacityMm
   }, [blocks, widthMm, firstCapacityMm, capacityMm]);
 
   // Avant la première mesure : tout sur une seule page
-  const pages = layout ? layout.pages : [blocks.map((_, index) => ({ index }))];
+  // Quand la liste des blocs raccourcit, l'ancienne répartition peut citer des blocs qui n'existent plus : on les écarte
+  // le temps que la nouvelle mesure soit faite.
+  const pages = layout ? layout.pages.map((items) => items.filter((item) => blocks[item.index])) : [blocks.map((_, index) => ({ index }))];
   const longBlocks = layout ? layout.longBlocks : {};
   const seenLongBlocks = new Set();
 

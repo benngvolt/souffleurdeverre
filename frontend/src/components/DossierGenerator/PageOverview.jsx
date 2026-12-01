@@ -61,7 +61,7 @@ function Thumb({ item, index, active, onSelect }) {
 /* Aperçu de l'ensemble du dossier, à gauche du défilement des pages.
    Les miniatures sont recopiées depuis les pages affichées (elles restent donc toujours fidèles) et
    mises à jour quand le contenu change. */
-function PageOverview({ pagesRef, scrollRef, ready, dragging }) {
+function PageOverview({ pagesRef, scrollRef, ready, dragging, labels = SECTION_LABELS, hint }) {
   const [items, setItems] = useState([]);
   const [activeIndex, setActiveIndex] = useState(0);
   const listRef = useRef(null);
@@ -151,13 +151,15 @@ function PageOverview({ pagesRef, scrollRef, ready, dragging }) {
   return (
     <nav className='dossierOverview' aria-label='Aperçu des pages du dossier'>
       <p className='dossierOverview_title'>APERÇU · {items.length} PAGES</p>
-      <p className='dossierOverview_hint'>Glissez les pages de la partie centrale pour changer l’ordre. Les pages en filigrane sont fixes.</p>
+      {hint !== null && (
+        <p className='dossierOverview_hint'>{hint || 'Glissez les pages de la partie centrale pour changer l’ordre. Les pages en filigrane sont fixes.'}</p>
+      )}
 
       <div ref={listRef} className='dossierOverview_list'>
         {items.map((item, index) => (
           <div key={item.pageId || `fixed-${index}`}>
             {(index === 0 || items[index - 1].section !== item.section) && (
-              <p className='dossierOverview_section'>{SECTION_LABELS[item.section] || ''}</p>
+              <p className='dossierOverview_section'>{labels[item.section] || ''}</p>
             )}
             <Thumb item={item} index={index} active={index === activeIndex} onSelect={goToPage} />
           </div>
