@@ -1,0 +1,43 @@
+const mongoose = require('mongoose');
+
+/* Brouillon de bilan artistique (générateur de bilan du back-office).
+
+   On n'enregistre que les choix faits dans l'éditeur : couverture, période, fiches de médiation écartées et
+   textes complémentaires. Le contenu des fiches (dates, lieux, descriptions...) est relu depuis l'onglet
+   MÉDIATIONS à chaque ouverture : le bilan est donc toujours à jour. */
+
+const coverSchema = new mongoose.Schema(
+  {
+    title: { type: String, default: '' },
+    subtitle: { type: String, default: '' },
+    period: { type: String, default: '' },
+    note: { type: String, default: '' },
+    // logos du site (partenaires) affichés en bas de la couverture, dans cet ordre
+    logos: { type: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Logo' }], default: [] },
+  },
+  { _id: false }
+);
+
+const noteSchema = new mongoose.Schema(
+  {
+    title: { type: String, default: '' },
+    html: { type: String, default: '' },
+  },
+  { _id: false }
+);
+
+const bilanSchema = new mongoose.Schema(
+  {
+    name: { type: String, required: true, trim: true, maxlength: 120 },
+    cover: { type: coverSchema, default: () => ({}) },
+    // « AAAA-MM-JJ » ou vide : seules les destinations ayant au moins une date dans cette période sont reprises
+    periodStart: { type: String, default: '' },
+    periodEnd: { type: String, default: '' },
+    excludedMediations: { type: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Mediation' }], default: [] },
+    notes: { type: [noteSchema], default: [] },
+    schemaVersion: { type: Number, default: 1 },
+  },
+  { timestamps: true }
+);
+
+module.exports = mongoose.model('Bilan', bilanSchema);
