@@ -1,7 +1,7 @@
 import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Context } from '../../utils/Context';
 import { apiFetch } from '../../utils/api';
-import TrixField from './TrixField';
+import TrixField from '../TrixField/TrixField';
 import './ContactDetailsEditor.scss';
 
 const MAX_ITEMS = 30;

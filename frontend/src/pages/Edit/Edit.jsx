@@ -7,6 +7,7 @@ import ProjectForm from '../../components/ProjectForm/ProjectForm';
 import Newsletter from '../../components/Newsletter/Newsletter';
 import DossierGenerator from '../../components/DossierGenerator/DossierGenerator';
 import ContactDetailsEditor from '../../components/ContactDetailsEditor/ContactDetailsEditor';
+import MediationsEditor from '../../components/MediationsEditor/MediationsEditor';
 import { apiFetch } from '../../utils/api';
 import { Context } from '../../utils/Context';
 import React, { useEffect, useState, useContext } from 'react';
@@ -16,6 +17,8 @@ import { faPenToSquare, faTrashCan } from '@fortawesome/free-solid-svg-icons';
 function Edit() {
     /*----- CONST NAVIGATION DASHBOARD ----*/
     const [activeSection, setActiveSection] = useState('projects');
+    // Une fois ouvert, l'onglet MÉDIATIONS reste monté : une saisie en cours survit au changement d'onglet
+    const [mediationsOpened, setMediationsOpened] = useState(false);
 
     /*----- CONST CONFIRMBOX ----*/
     const [confirmBoxState, setConfirmBoxState] = useState(false);
@@ -264,6 +267,16 @@ function Edit() {
                             </button>
                             <button
                                 type='button'
+                                className={activeSection === 'mediations' ? 'editSection_sidebar_item editSection_sidebar_item--active' : 'editSection_sidebar_item'}
+                                onClick={() => {
+                                    setActiveSection('mediations');
+                                    setMediationsOpened(true);
+                                }}
+                            >
+                                MÉDIATIONS
+                            </button>
+                            <button
+                                type='button'
                                 className={activeSection === 'contactDetails' ? 'editSection_sidebar_item editSection_sidebar_item--active' : 'editSection_sidebar_item'}
                                 onClick={() => setActiveSection('contactDetails')}
                             >
@@ -439,6 +452,12 @@ function Edit() {
                                         </li>
                                         ))}
                                     </ul>
+                                </div>
+                            )}
+
+                            {mediationsOpened && (
+                                <div hidden={activeSection !== 'mediations'}>
+                                    <MediationsEditor />
                                 </div>
                             )}
 

@@ -14,6 +14,9 @@ function TrixField({ id, value, onChange, className = '' }) {
     if (!element) return undefined;
 
     const handleChange = () => onChangeRef.current(element.value);
+    // pas de fichiers glissés dans le texte
+    const refuseFile = (event) => event.preventDefault();
+    element.addEventListener('trix-file-accept', refuseFile);
     const loadContent = () => {
       element.editor.loadHTML(value || '');
       element.addEventListener('trix-change', handleChange);
@@ -28,6 +31,7 @@ function TrixField({ id, value, onChange, className = '' }) {
     return () => {
       element.removeEventListener('trix-initialize', loadContent);
       element.removeEventListener('trix-change', handleChange);
+      element.removeEventListener('trix-file-accept', refuseFile);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

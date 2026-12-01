@@ -1,7 +1,7 @@
 import { createPortal } from 'react-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faArrowDown, faArrowUp, faPlus, faRotateLeft, faTrashCan } from '@fortawesome/free-solid-svg-icons';
-import TrixField from '../ContactDetailsEditor/TrixField';
+import TrixField from '../TrixField/TrixField';
 import { newPageId } from '../../utils/dossier/dossierState';
 
 /* Panneaux d'édition des textes des pages « automatiques » du dossier : couverture, équipe, la compagnie,

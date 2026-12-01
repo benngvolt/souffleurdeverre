@@ -69,10 +69,11 @@
         @media only screen and (max-width: $padMaxWidth) {
             position: static;
             flex-direction: row;
+            flex-wrap: wrap;
             width: auto;
             margin: 0 20px 20px 20px;
             column-gap: 4px;
-            row-gap: 0;
+            row-gap: 4px;
         }
 
         &_item {
@@ -105,7 +106,8 @@
             }
 
             @media only screen and (max-width: $padMaxWidth) {
-                flex: 1;
+                // les onglets passent sur plusieurs lignes plutôt que de couper les mots
+                flex: 1 1 21%;
                 min-width: 0;
                 text-align: center;
                 border-left: none;
@@ -233,7 +235,47 @@
             }
         }
 
-        &_bios, &_projects, &_logos, &_newsletter {
+        &_mediations {
+            &_empty, &_error {
+                font-family: 'MainFont_light';
+                font-size: 17px;
+                margin: 0 0 10px 0;
+
+                @media only screen and (max-width: $mobileMaxWidth) {
+                    font-size: 14px;
+                }
+            }
+
+            &_empty {
+                font-style: italic;
+            }
+
+            &_error {
+                color: $colorOne;
+                font-weight: bold;
+            }
+
+            &_mediationsList_item_info {
+                display: flex;
+                flex-direction: column;
+                min-width: 0;
+            }
+
+            &_mediationsList_item_name {
+                margin: 0;
+                color: $colorDarkGrey;
+            }
+
+            &_mediationsList_item_details {
+                margin: 4px 0 0 0;
+                font-family: 'MainFont_light';
+                font-size: 14px;
+                color: $colorMediumGrey;
+                overflow-wrap: anywhere;
+            }
+        }
+
+        &_bios, &_projects, &_logos, &_newsletter, &_mediations {
 
             margin: 50px;
 
@@ -253,7 +295,7 @@
                 }
             }
 
-            &_biosList, &_projectsList, &_logosList {
+            &_biosList, &_projectsList, &_logosList, &_mediationsList {
                 padding: 0;
                 margin: 30px 0 0 0;
                 display: flex;

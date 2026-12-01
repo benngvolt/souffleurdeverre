@@ -1,0 +1,295 @@
+@import '../../utils/mixins';
+
+.mediationForm {
+    display: flex;
+    flex-direction: column;
+    row-gap: 24px;
+    width: 100%;
+    padding: 0 40px 30px 40px;
+    border-radius: 6px;
+    background-color: white;
+    box-sizing: border-box;
+    font-family: 'MainFont_light';
+    color: $colorDarkGrey;
+
+    @media only screen and (max-width: $padMaxWidth) {
+        padding: 0 16px 20px 16px;
+    }
+
+    &_backButton {
+        align-self: flex-start;
+        padding: 20px 0 0 0;
+        border: none;
+        background: none;
+        font-family: 'MainFont_light';
+        font-weight: bold;
+        font-size: 16px;
+        color: $colorDarkGrey;
+
+        @include hoverable {
+            cursor: pointer;
+            color: $colorSix;
+        }
+    }
+
+    &_title {
+        @include Title;
+        @include DropColorFilter;
+        margin: 0;
+        font-size: 56px;
+        text-transform: uppercase;
+        overflow-wrap: anywhere;
+
+        @media only screen and (max-width: $padMaxWidth) {
+            font-size: 38px;
+        }
+        @media only screen and (max-width: $mobileMaxWidth) {
+            font-size: 30px;
+        }
+    }
+
+    &_section {
+        display: flex;
+        flex-direction: column;
+        row-gap: 14px;
+
+        &_title {
+            margin: 0;
+            padding-bottom: 6px;
+            border-bottom: 1px solid rgba(35, 35, 35, 0.15);
+            font-size: 19px;
+            font-weight: bold;
+
+            @media only screen and (max-width: $mobileMaxWidth) {
+                font-size: 16px;
+            }
+        }
+    }
+
+    &_hint {
+        margin: 0;
+        font-size: 15px;
+        font-style: italic;
+        color: $colorMediumGrey;
+    }
+
+    input:not([type='checkbox']),
+    select {
+        width: 100%;
+        min-width: 0;
+        box-sizing: border-box;
+        padding: 6px 8px;
+        border: none;
+        border-radius: 0;
+        background-color: $colorTwo;
+        font-family: 'MainFont_light';
+        font-size: 16px;
+        color: $colorDarkGrey;
+    }
+
+    &_field {
+        display: flex;
+        flex-direction: column;
+        row-gap: 6px;
+
+        label {
+            font-size: 15px;
+        }
+    }
+
+    &_grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+        gap: 16px 20px;
+
+        &--lists {
+            align-items: start;
+        }
+    }
+
+    &_list {
+        display: flex;
+        flex-direction: column;
+        row-gap: 8px;
+        min-width: 0;
+        margin: 0;
+        padding: 0;
+        border: none;
+
+        legend {
+            padding: 0;
+            margin-bottom: 8px;
+            font-size: 15px;
+        }
+
+        &_line {
+            display: flex;
+            align-items: center;
+            column-gap: 6px;
+        }
+    }
+
+    &_destination {
+        display: flex;
+        flex-direction: column;
+        row-gap: 20px;
+    }
+
+    &_iconButton {
+        display: flex;
+        flex-shrink: 0;
+        align-items: center;
+        justify-content: center;
+        width: 34px;
+        height: 34px;
+        padding: 0;
+        border: none;
+        border-radius: 4px;
+        background: none;
+        color: $colorDarkGrey;
+        font-size: 15px;
+
+        &:disabled {
+            opacity: 0.3;
+        }
+
+        @include hoverable {
+            &:not(:disabled) {
+                cursor: pointer;
+                color: $colorSix;
+                background-color: rgba(0, 0, 0, 0.05);
+            }
+        }
+    }
+
+    &_addButton {
+        align-self: flex-start;
+        padding: 6px 0;
+        border: none;
+        background: none;
+        font-family: 'MainFont_light';
+        font-weight: bold;
+        font-size: 14px;
+        color: $colorDarkGrey;
+
+        @include hoverable {
+            cursor: pointer;
+            color: $colorSix;
+        }
+
+        &--main {
+            @include Button2;
+            padding-top: 0;
+            padding-bottom: 0;
+        }
+    }
+
+    &_projects {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+        gap: 8px 24px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+
+        label {
+            display: flex;
+            align-items: center;
+            column-gap: 8px;
+            font-size: 16px;
+            text-transform: uppercase;
+
+            @include hoverable {
+                cursor: pointer;
+            }
+
+            input {
+                flex-shrink: 0;
+                accent-color: black;
+            }
+
+            span {
+                overflow-wrap: anywhere;
+            }
+        }
+    }
+
+    &_description {
+        &_header {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            column-gap: 4px;
+
+            span {
+                margin-right: auto;
+                font-size: 15px;
+            }
+        }
+    }
+
+    &_editor {
+        display: block;
+        min-height: 150px;
+    }
+
+    // Les styles Trix du site ne laissent que gras et italique : on réaffiche ici le bouton « lien »
+    .trix-button--icon-link {
+        display: inline-block;
+    }
+
+    .trix-dialogs {
+        display: block;
+    }
+
+    &_error {
+        margin: 0;
+        padding: 10px 12px;
+        background: $colorOne;
+        color: white;
+        font-weight: bold;
+        font-size: 15px;
+    }
+
+    &_buttons {
+        display: flex;
+        flex-direction: row;
+        justify-content: center;
+        column-gap: 16px;
+
+        button {
+            width: 170px;
+            max-width: 45%;
+            padding: 15px;
+            border: 1px solid $colorDarkGrey;
+            border-radius: 0;
+            background: none;
+            font-family: 'MainFont_light';
+            font-weight: bold;
+            font-size: 22px;
+            color: $colorDarkGrey;
+
+            @media only screen and (max-width: $padMaxWidth) {
+                font-size: 17px;
+                padding: 11px;
+            }
+            @media only screen and (max-width: $mobileMaxWidth) {
+                font-size: 14px;
+                padding: 9px;
+            }
+
+            &:disabled {
+                opacity: 0.35;
+            }
+
+            @include hoverable {
+                &:not(:disabled) {
+                    cursor: pointer;
+                    border-color: $colorDarkGrey;
+                    background-color: $colorDarkGrey;
+                    color: $colorLightGrey;
+                }
+            }
+        }
+    }
+}
