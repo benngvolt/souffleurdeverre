@@ -33,6 +33,8 @@ const bilanSchema = new mongoose.Schema(
     // « AAAA-MM-JJ » ou vide : seules les destinations ayant au moins une date dans cette période sont reprises
     periodStart: { type: String, default: '' },
     periodEnd: { type: String, default: '' },
+    // numéro de la première page après la couverture (le bilan peut faire suite à d'autres parties)
+    firstPage: { type: Number, default: 2, min: 1, max: 999 },
     excludedMediations: { type: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Mediation' }], default: [] },
     notes: { type: [noteSchema], default: [] },
     schemaVersion: { type: Number, default: 1 },

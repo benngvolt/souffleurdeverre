@@ -60,6 +60,9 @@ function validContent(body) {
   const periodEnd = day(body.periodEnd, 'Fin de la période');
   if (periodStart && periodEnd && periodEnd < periodStart) fail('La fin de la période ne peut pas précéder son début.');
 
+  const firstPage = body.firstPage === undefined || body.firstPage === null || body.firstPage === '' ? 2 : Number(body.firstPage);
+  if (!Number.isInteger(firstPage) || firstPage < 1 || firstPage > 999) fail('Numéro de la première page : nombre entier de 1 à 999.');
+
   const notes = body.notes === undefined || body.notes === null ? [] : body.notes;
   if (!Array.isArray(notes) || notes.length > LIMITS.notes) fail(`Textes complémentaires : ${LIMITS.notes} au maximum.`);
 
@@ -73,6 +76,7 @@ function validContent(body) {
     },
     periodStart,
     periodEnd,
+    firstPage,
     excludedMediations: ids(body.excludedMediations, LIMITS.excluded, 'Fiches écartées'),
     notes: notes.map((note, index) => {
       if (!note || typeof note !== 'object' || Array.isArray(note)) fail(`Texte complémentaire ${index + 1} : invalide.`);
@@ -170,6 +174,7 @@ exports.duplicateBilan = async (req, res) => {
       cover: source.cover,
       periodStart: source.periodStart,
       periodEnd: source.periodEnd,
+      firstPage: source.firstPage,
       excludedMediations: source.excludedMediations,
       notes: source.notes,
     });
