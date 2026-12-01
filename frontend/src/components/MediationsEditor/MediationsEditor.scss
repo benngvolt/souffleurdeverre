@@ -214,20 +214,6 @@
         }
     }
 
-    &_description {
-        &_header {
-            display: flex;
-            align-items: center;
-            justify-content: flex-end;
-            column-gap: 4px;
-
-            span {
-                margin-right: auto;
-                font-size: 15px;
-            }
-        }
-    }
-
     &_editor {
         display: block;
         min-height: 150px;

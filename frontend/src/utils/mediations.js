@@ -21,18 +21,12 @@ export function blankDestination() {
     };
 }
 
-export function blankDescription(html = '') {
-    return { uid: nextUid('description'), html };
-}
-
 // Au moins une ligne vide à remplir dans les listes du formulaire
 const atLeastOne = (list) => (list && list.length ? [...list] : ['']);
 const numberToField = (value) => (value === null || value === undefined ? '' : String(value));
 
 /* Médiation de l'API (ou rien, pour un ajout) -> état du formulaire */
 export function toMediationForm(mediation) {
-    const descriptions = mediation?.workshopDescription || [];
-
     return {
         workshopName: mediation?.workshopName || '',
         workshopInfo: mediation?.workshopInfo || '',
@@ -49,7 +43,8 @@ export function toMediationForm(mediation) {
             participantsNumber: numberToField(destination.participantsNumber),
             stakeholders: atLeastOne(destination.stakeholders),
         })),
-        workshopDescription: descriptions.length ? descriptions.map((html) => blankDescription(html)) : [blankDescription()],
+        // une fiche enregistrée quand la description était une liste est réunie en un seul texte
+        workshopDescription: [].concat(mediation?.workshopDescription || []).join(''),
     };
 }
 
@@ -67,7 +62,7 @@ export function isBlankDestination(destination) {
 
 const hasText = (html) => html.replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').trim() !== '';
 
-/* État du formulaire -> corps envoyé à l'API (les lignes et blocs vides sont ignorés) */
+/* État du formulaire -> corps envoyé à l'API (les lignes et textes vides sont ignorés) */
 export function toMediationPayload(form) {
     return {
         workshopName: form.workshopName.trim(),
@@ -86,7 +81,7 @@ export function toMediationPayload(form) {
                 participantsNumber: destination.participantsNumber === '' ? null : Number(destination.participantsNumber),
                 stakeholders: filled(destination.stakeholders),
             })),
-        workshopDescription: form.workshopDescription.map((block) => block.html).filter(hasText),
+        workshopDescription: hasText(form.workshopDescription) ? form.workshopDescription : '',
     };
 }
 

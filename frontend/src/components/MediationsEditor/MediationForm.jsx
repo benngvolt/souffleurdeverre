@@ -1,12 +1,10 @@
 import { useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faArrowDown, faArrowUp, faTrashCan } from '@fortawesome/free-solid-svg-icons';
 import DestinationsEditor from './DestinationsEditor';
 import TrixField from '../TrixField/TrixField';
 import ConfirmBox from '../ConfirmBox/ConfirmBox';
 import { Context } from '../../utils/Context';
 import { apiFetch } from '../../utils/api';
-import { blankDescription, toMediationForm, toMediationPayload } from '../../utils/mediations';
+import { toMediationForm, toMediationPayload } from '../../utils/mediations';
 import '../ProjectForm/ProjectForm.scss';
 import './MediationsEditor.scss';
 
@@ -54,20 +52,6 @@ function MediationForm({ mediation, onClose, onSaved }) {
                 ? form.relatedProjects.filter((current) => current !== id)
                 : [...form.relatedProjects, id],
         });
-    }
-
-    const updateDescription = (uid, html) =>
-        setForm((previous) => ({
-            ...previous,
-            workshopDescription: previous.workshopDescription.map((block) => (block.uid === uid ? { ...block, html } : block)),
-        }));
-
-    function moveDescription(index, delta) {
-        const target = index + delta;
-        if (target < 0 || target >= form.workshopDescription.length) return;
-        const blocks = [...form.workshopDescription];
-        [blocks[index], blocks[target]] = [blocks[target], blocks[index]];
-        change({ workshopDescription: blocks });
     }
 
     function leave() {
@@ -169,40 +153,12 @@ function MediationForm({ mediation, onClose, onSaved }) {
 
             <section className='mediationForm_section'>
                 <h3 className='mediationForm_section_title'>DESCRIPTION DU PROJET</h3>
-                {form.workshopDescription.map((block, index) => (
-                    <div key={block.uid} className='mediationForm_description'>
-                        <div className='mediationForm_description_header'>
-                            <span>Paragraphe {index + 1}</span>
-                            <button type='button' className='mediationForm_iconButton' aria-label={`Monter le paragraphe ${index + 1}`} disabled={index === 0} onClick={() => moveDescription(index, -1)}>
-                                <FontAwesomeIcon icon={faArrowUp} />
-                            </button>
-                            <button type='button' className='mediationForm_iconButton' aria-label={`Descendre le paragraphe ${index + 1}`} disabled={index === form.workshopDescription.length - 1} onClick={() => moveDescription(index, 1)}>
-                                <FontAwesomeIcon icon={faArrowDown} />
-                            </button>
-                            <button
-                                type='button'
-                                className='mediationForm_iconButton'
-                                aria-label={`Supprimer le paragraphe ${index + 1}`}
-                                onClick={() => change({ workshopDescription: form.workshopDescription.filter((item) => item.uid !== block.uid) })}
-                            >
-                                <FontAwesomeIcon icon={faTrashCan} />
-                            </button>
-                        </div>
-                        <TrixField
-                            id={`mediation-${block.uid}`}
-                            value={block.html}
-                            className='mediationForm_editor'
-                            onChange={(html) => updateDescription(block.uid, html)}
-                        />
-                    </div>
-                ))}
-                <button
-                    type='button'
-                    className='mediationForm_addButton mediationForm_addButton--main'
-                    onClick={() => change({ workshopDescription: [...form.workshopDescription, blankDescription()] })}
-                >
-                    + AJOUTER UN PARAGRAPHE
-                </button>
+                <TrixField
+                    id='mediation-description'
+                    value={form.workshopDescription}
+                    className='mediationForm_editor'
+                    onChange={(workshopDescription) => change({ workshopDescription })}
+                />
             </section>
 
             {errorMessage && <p className='mediationForm_error' role='alert'>{errorMessage}</p>}
