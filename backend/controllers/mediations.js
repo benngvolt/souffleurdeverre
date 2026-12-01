@@ -1,6 +1,6 @@
 const mongoose = require('mongoose');
 const Mediation = require('../models/mediation');
-const { DESTINATION_TYPES } = require('../config/mediation');
+const { CATEGORIES, DESTINATION_TYPES } = require('../config/mediation');
 
 /* Médiations (ateliers) : tout est réservé à l'administrateur connecté (établissements, effectifs,
    noms des intervenants ne sont pas exposés publiquement). */
@@ -8,12 +8,13 @@ const { DESTINATION_TYPES } = require('../config/mediation');
 const LIMITS = {
   name: 200,
   info: 2000,
-  projects: 100,
   destinations: 200,
   dates: 200,
   short: 200,
   region: 10,
   list: 50,
+  people: 30,
+  destinationInfo: 1000,
   html: 20000,
   hours: 100000,
   participants: 100000,
@@ -62,6 +63,29 @@ function day(value, where) {
   return date;
 }
 
+// Un jour { start } ou une période { start, end } (la fin ne peut pas précéder le début)
+function period(value, where) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) fail(`${where} : date invalide.`);
+  const start = day(value.start, where);
+  const hasEnd = value.end !== undefined && value.end !== null && value.end !== '';
+  const end = hasEnd ? day(value.end, where) : null;
+  if (end && end < start) fail(`${where} : la fin d’une période ne peut pas précéder son début.`);
+  return { start, end: end && end.getTime() !== start.getTime() ? end : null };
+}
+
+// Intervenants : les lignes entièrement vides sont ignorées, une fonction sans nom est refusée
+function people(value, where) {
+  return list(value, LIMITS.people, where)
+    .map((person) => {
+      if (!person || typeof person !== 'object' || Array.isArray(person)) fail(`${where} : intervenant invalide.`);
+      const name = text(person.name, LIMITS.short, `${where}, nom`);
+      const role = text(person.role, LIMITS.short, `${where}, fonction`);
+      if (!name && role) fail(`${where} : le nom d’un intervenant est manquant.`);
+      return { name, role };
+    })
+    .filter((person) => person.name);
+}
+
 function validDestination(value, index) {
   const where = `Destination ${index + 1}`;
   if (!value || typeof value !== 'object' || Array.isArray(value)) fail(`${where} : invalide.`);
@@ -72,33 +96,36 @@ function validDestination(value, index) {
   return {
     type,
     dates: list(value.dates, LIMITS.dates, `${where}, dates`)
-      .filter((date) => date !== '' && date !== null)
-      .map((date) => day(date, `${where}, dates`))
-      .sort((a, b) => a - b),
+      .map((date) => period(date, `${where}, dates`))
+      .sort((a, b) => a.start - b.start),
     hours: optionalNumber(value.hours, LIMITS.hours, `${where}, nombre d’heures`),
+    partner: text(value.partner, LIMITS.short, `${where}, partenaire`),
     place: text(value.place, LIMITS.short, `${where}, établissement`),
     city: text(value.city, LIMITS.short, `${where}, ville`),
     region: text(value.region, LIMITS.region, `${where}, département`),
     sections: textList(value.sections, `${where}, classes`),
-    participantsNumber: optionalNumber(value.participantsNumber, LIMITS.participants, `${where}, nombre d’élèves`, { integer: true }),
-    stakeholders: textList(value.stakeholders, `${where}, intervenants`),
+    participantsNumber: optionalNumber(value.participantsNumber, LIMITS.participants, `${where}, nombre de participants`, { integer: true }),
+    participantsApprox: value.participantsApprox === true,
+    stakeholders: people(value.stakeholders, `${where}, intervenants`),
+    info: text(value.info, LIMITS.destinationInfo, `${where}, informations supplémentaires`),
+    description: text(value.description, LIMITS.html, `${where}, description`),
   };
 }
 
 /* Vérifie et nettoie le contenu envoyé par le formulaire (jamais de confiance dans le client) */
 function validMediation(body) {
+  const category = text(body.category, LIMITS.short, 'Rubrique');
+  if (!category) fail('La rubrique est obligatoire.');
+  if (!CATEGORIES.includes(category)) fail('Rubrique inconnue.');
+
   const workshopName = text(body.workshopName, LIMITS.name, "Nom de l’atelier");
   if (!workshopName) fail('Le nom de l’atelier est obligatoire.');
 
-  const relatedProjects = list(body.relatedProjects, LIMITS.projects, 'Spectacles').map((id) => {
-    if (typeof id !== 'string' || !mongoose.isValidObjectId(id)) fail('Spectacles : projet invalide.');
-    return id;
-  });
-
   return {
+    category,
     workshopName,
     workshopInfo: text(body.workshopInfo, LIMITS.info, 'Information supplémentaire'),
-    relatedProjects: [...new Set(relatedProjects)],
+    workshopStakeholders: people(body.workshopStakeholders, 'Intervenants'),
     workshopDestinations: list(body.workshopDestinations, LIMITS.destinations, 'Destinations').map(validDestination),
     workshopDescription: text(body.workshopDescription, LIMITS.html, 'Description'),
   };
@@ -147,11 +174,10 @@ exports.updateOneMediation = async (req, res) => {
   try {
     if (!mongoose.isValidObjectId(req.params.id)) return notFound(res);
     const fields = validMediation(req.body || {});
-    const mediation = await Mediation.findById(req.params.id);
+    // mise à jour directe : une fiche enregistrée dans un ancien format n'a pas besoin d'être relue
+    const mediation = await Mediation.findByIdAndUpdate(req.params.id, { $set: fields }, { new: true, runValidators: true });
     if (!mediation) return notFound(res);
 
-    mediation.set(fields);
-    await mediation.save();
     return res.status(200).json(mediation.toObject());
   } catch (error) {
     return respondError(res, error, 'Erreur lors de la mise à jour de la médiation.');

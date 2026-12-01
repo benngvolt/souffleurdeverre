@@ -1,4 +1,14 @@
-/* Types de destination d'une médiation (à garder identiques à ceux du frontend : utils/mediations.js) */
-const DESTINATION_TYPES = ['primaire', 'collège', 'lycée', 'université', 'public hors temps scolaire', 'public professionnel'];
+/* Rubriques d'une médiation, dans l'ordre du bilan artistique, et types de lieu d'une destination
+   (à garder identiques à ceux du frontend : utils/mediations.js) */
+const CATEGORIES = [
+  'autour des spectacles',
+  'public scolaire',
+  'public hors temps scolaire',
+  'public universitaire',
+  'public amateur',
+  'public professionnel',
+];
 
-module.exports = { DESTINATION_TYPES };
+const DESTINATION_TYPES = ['maternelle', 'élémentaire', 'collège', 'lycée', 'université', 'structure culturelle', 'autre'];
+
+module.exports = { CATEGORIES, DESTINATION_TYPES };
