@@ -4,6 +4,7 @@ const Biography = require('../models/biography');
 const Logo = require('../models/logo');
 const Dossier = require('../models/dossier');
 const ContactDetails = require('../models/contactDetails');
+const Mediation = require('../models/mediation');
 const User = require('../models/user');
 const pcloud = require('./pcloud');
 const { syncFilesToPcloud } = require('./backupFiles');
@@ -25,6 +26,7 @@ const SOURCES = [
   ['logos', Logo],
   ['dossiers', Dossier],
   ['contactDetails', ContactDetails],
+  ['mediations', Mediation],
   ['users', User],
 ];
 

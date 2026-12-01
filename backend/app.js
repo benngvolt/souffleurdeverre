@@ -9,6 +9,7 @@ const projectsRoutes = require('./routes/projects');
 const biographiesRoutes = require('./routes/biographies');
 const logosRoutes = require('./routes/logos');
 const dossiersRoutes = require('./routes/dossiers');
+const mediationsRoutes = require('./routes/mediations');
 const contactDetailsRoutes = require('./routes/contactDetails');
 const backupRoutes = require('./routes/backup');
 const usersRoutes = require('./routes/users');
@@ -37,6 +38,8 @@ app.use(cors({
 // Brouillons de dossier : ils contiennent du texte riche, la limite par défaut (100 ko) est trop basse.
 // Doit rester AVANT le express.json() général, qui ignore ensuite les requêtes déjà lues.
 app.use('/api/dossiers', express.json({ limit: '2mb' }), dossiersRoutes);
+// idem pour les médiations (descriptions en texte riche)
+app.use('/api/mediations', express.json({ limit: '1mb' }), mediationsRoutes);
 
 app.use(express.json());
 

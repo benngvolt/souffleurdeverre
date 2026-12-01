@@ -1,5 +1,6 @@
 const crypto = require('crypto');
 const Project = require('../models/project')
+const Mediation = require('../models/mediation')
 
 /* -----------------------------
 Helper pour parser les champs JSON envoyés en FormData
@@ -221,6 +222,12 @@ exports.deleteOneProject = async (req, res, next) => {
     const deletedProject = await Project.findOneAndDelete({ _id: req.params.id });
     if (!deletedProject) {
       return res.status(404).json({ message: 'Projet non trouvée' });
+    }
+    // Retire le projet supprimé des médiations qui s'y rattachaient (sans bloquer la suppression en cas d'échec)
+    try {
+      await Mediation.updateMany({ relatedProjects: String(deletedProject._id) }, { $pull: { relatedProjects: String(deletedProject._id) } });
+    } catch (error) {
+      console.error(error);
     }
     res.status(200).json({ message: 'Projet supprimé !' });
     next();
