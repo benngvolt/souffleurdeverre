@@ -13,27 +13,41 @@
 
     &_container {
         width: 100%;
-         &_yearContainer {
-            margin: 45px auto;
-            &_pastDates {
 
+        // « Dates passées », en bas de page : un volet, puis un volet par saison
+        &_pastDates {
+            // Les bandeaux débordent des marges latérales de la page (6 % de .actualite = 6 % / 0,88 de ce bloc)
+            margin: 45px calc(-6% / 0.88);
 
-
-                &_summary{
-
-                    color: $colorDarkGrey;
-                    background-color: $colorThree;
-                    padding: 6px;
-                    text-transform: uppercase !important;
-                    @include TextTitle;
-                    @include hoverable {
-                        cursor: pointer;
-                        background-color: $colorDarkGrey;
-                        color: $colorLightGrey;
-                    }
-                }
+            // Le contenu peut être très long : pas de hauteur maximale à l'ouverture
+            .collapse_children--opened {
+                animation: pageAppearing 0.5s ease forwards;
             }
 
+            &_season {
+                .collapse_collapseButton {
+                    height: 64px;
+
+                    h4 {
+                        font-size: 38px;
+                        @media only screen and (min-width: $padMinWidth) and (max-width: $padMaxWidth){
+                            font-size: 32px;
+                        }
+                        @media only screen and (max-width:$mobileMaxWidth){
+                            font-size: 24px;
+                        }
+                    }
+                }
+
+                // la marge de la page est rendue au contenu déplié
+                .collapse_children {
+                    padding: 0 6%;
+                    box-sizing: border-box;
+                }
+            }
+        }
+         &_yearContainer {
+            margin: 45px auto;
             &_year {
                 font-family: 'SpecialFont_regular';
                 font-size: 150px;

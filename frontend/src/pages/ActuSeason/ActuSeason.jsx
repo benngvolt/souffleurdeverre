@@ -2,6 +2,7 @@ import './ActuSeason.scss';
 import React, { useContext, useMemo } from 'react';
 import { Context } from '../../utils/Context';
 import EventCard from '../../components/EventCard/EventCard';
+import Collapse from '../../components/Collapse/Collapse';
 import { useDocumentMeta } from '../../utils/useDocumentMeta';
 import { SITE_URL } from '../../utils/constants';
 
@@ -11,7 +12,7 @@ function ActuSeason() {
     'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'
   ];
 
-  const { seasonBuckets } = useContext(Context);
+  const { seasonBuckets, seasonEvents } = useContext(Context);
 
   useDocumentMeta({
     title: 'Calendrier | Compagnie Le Souffleur de Verre',
@@ -83,36 +84,52 @@ function ActuSeason() {
     });
   };
 
+  const today = useMemo(() => {
+    const date = new Date();
+    date.setHours(0, 0, 0, 0);
+    return date;
+  }, []);
+
+  // On se base sur la date de FIN : un événement encore en cours (démarré avant aujourd'hui
+  // mais pas terminé) reste à l'affiche, il ne bascule pas dans les dates passées.
+  const isOver = (event) => {
+    const eventEndDate = new Date(event.endDate);
+    eventEndDate.setHours(0, 0, 0, 0);
+    return eventEndDate < today;
+  };
+
+  // Saisons en cours et à venir : uniquement les évènements pas encore terminés
   const seasonsWithMonths = useMemo(() => {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-
-    return (seasonBuckets || []).map((season) => {
-      const pastEvents = [];
-      const upcomingEvents = [];
-
-      (season.events || []).forEach((event) => {
-        // On se base sur la date de FIN : un événement encore en cours
-        // (démarré avant aujourd'hui mais pas terminé) doit rester visible,
-        // pas basculer dans "Dates passées".
-        const eventEndDate = new Date(event.endDate);
-        eventEndDate.setHours(0, 0, 0, 0);
-
-        if (eventEndDate < today) {
-          pastEvents.push(event);
-        } else {
-          upcomingEvents.push(event);
-        }
-      });
-
-      return {
-        ...season,
-        groupedByMonth: groupEventsByMonth(upcomingEvents),
-        pastGroupedByMonth: groupEventsByMonth(pastEvents),
-      };
-    });
+    return (seasonBuckets || []).map((season) => ({
+      ...season,
+      groupedByMonth: groupEventsByMonth((season.events || []).filter((event) => !isOver(event))),
+    }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [seasonBuckets]);
+  }, [seasonBuckets, today]);
+
+  // Dates passées (saison en cours et saisons précédentes), de la saison la plus récente à la plus ancienne
+  const pastSeasons = useMemo(() => {
+    const bySeason = new Map();
+
+    (seasonEvents || []).filter(isOver).forEach((event) => {
+      // Saison d'août à juillet, comme pour les saisons à venir
+      const [year, month] = event.startDate.split('-').map(Number);
+      const seasonStartYear = month >= 8 ? year : year - 1;
+
+      if (!bySeason.has(seasonStartYear)) bySeason.set(seasonStartYear, []);
+      bySeason.get(seasonStartYear).push(event);
+    });
+
+    return Array.from(bySeason.entries())
+      .sort(([a], [b]) => b - a)
+      .map(([seasonStartYear, events]) => ({
+        seasonStartYear,
+        label: `SAISON ${seasonStartYear}/${seasonStartYear + 1}`,
+        // du mois le plus récent au plus ancien
+        groupedByMonth: groupEventsByMonth(events).reverse(),
+      }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [seasonEvents, today]);
 
   const renderMonthBlock = (season, monthBlock, isPast = false) => (
     <div
@@ -156,30 +173,33 @@ function ActuSeason() {
               {season.label}
             </p>
 
-            {season.pastGroupedByMonth.length > 0 && (
-              <details className='actualite_container_yearContainer_pastDates'>
-                <summary className='actualite_container_yearContainer_pastDates_summary'>
-                  Dates passées
-                </summary>
-
-                {season.pastGroupedByMonth.map((monthBlock) =>
-                  renderMonthBlock(season, monthBlock, true)
-                )}
-              </details>
-            )}
-
             {season.groupedByMonth.map((monthBlock) =>
               renderMonthBlock(season, monthBlock)
             )}
 
-            {season.groupedByMonth.length === 0 &&
-              season.pastGroupedByMonth.length === 0 && (
-                <p style={{ marginTop: '1rem' }}>
-                  Aucune date programmée sur cette saison.
-                </p>
-              )}
+            {season.groupedByMonth.length === 0 && (
+              <p style={{ marginTop: '1rem' }}>
+                Aucune date programmée sur cette saison.
+              </p>
+            )}
           </div>
         ))}
+
+        {pastSeasons.length > 0 && (
+          <div className='actualite_container_pastDates'>
+            <Collapse title='DATES PASSÉES' style='light' lazy>
+              {pastSeasons.map((season) => (
+                <div key={season.seasonStartYear} className='actualite_container_pastDates_season'>
+                  <Collapse title={season.label} style='line' lazy>
+                    {season.groupedByMonth.map((monthBlock) =>
+                      renderMonthBlock(season, monthBlock, true)
+                    )}
+                  </Collapse>
+                </div>
+              ))}
+            </Collapse>
+          </div>
+        )}
       </div>
     </section>
   );

@@ -1,25 +1,47 @@
 @import '../../utils/mixins';
 
-.actualite {
-  
+// Dates passées du calendrier : tout en gris, sans les couleurs d'accent du site
+$pastGrey: #666666;
 
-    &_container {
-      
-         &_yearContainer {
-            
-            
-            &_pastDates {
+.actualite_container_pastDates {
+    .actualite_container_yearContainer_monthContainer {
+        border-top-color: $pastGrey;
 
-                color: grey!important;
+        // les mois qui suivent le bandeau de la saison n'ont pas besoin d'un second filet
+        &:first-child {
+            border-top: none;
+            margin-top: 0;
+        }
+    }
 
-               p, a {
-                color: grey!important;
-               }
-               .actualite_container_yearContainer_monthContainer_events_eventContainer_residenciesBox_type, .actualite_container_yearContainer_monthContainer_events_eventContainer_showsBox_type {
-                background-color: grey;
-                color: $colorLightGrey!important;
-               }
+    .actualite_container_yearContainer_monthContainer_month {
+        color: $pastGrey;
+
+        // tablette et mobile : le mois est présenté en bandeau
+        @media only screen and (max-width: $padMaxWidth) {
+            background: $pastGrey;
+            color: $colorLightGrey;
+        }
+    }
+
+    .actualite_container_yearContainer_monthContainer_events_eventContainer {
+        p, a, a *, svg {
+            color: $pastGrey;
+        }
+
+        // au survol, les liens foncent simplement
+        @include hoverable {
+            a:hover,
+            a:hover *,
+            a *:hover {
+                color: $colorDarkGrey;
             }
+        }
+
+        // pastilles « Représentation », « Résidence », « Sortie de résidence »
+        p[class*='_type'] {
+            background-color: $pastGrey;
+            color: $colorLightGrey;
         }
     }
 }

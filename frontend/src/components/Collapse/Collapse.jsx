@@ -6,10 +6,12 @@ import {
 } from '@fortawesome/free-solid-svg-icons'
 
 
-function Collapse({children, title, style, defaultOpen = false}) {
+// lazy : le contenu n'est affiché qu'à partir de la première ouverture (longue liste repliée par défaut)
+function Collapse({children, title, style, defaultOpen = false, lazy = false}) {
 
 
     const [isCollapseOpened, setIsCollapseOpened] = useState(defaultOpen);
+    const [hasBeenOpened, setHasBeenOpened] = useState(defaultOpen);
     
     function handleCollapseState() {
         const childrenElement = document.getElementById(`collapsible${title}`);
@@ -17,6 +19,7 @@ function Collapse({children, title, style, defaultOpen = false}) {
             setIsCollapseOpened(false);
         } else {
             setIsCollapseOpened(true);
+            setHasBeenOpened(true);
         }
     }
 
@@ -32,7 +35,7 @@ function Collapse({children, title, style, defaultOpen = false}) {
                 <FontAwesomeIcon icon={faChevronDown} className={isCollapseOpened===false?'collapse_collapseButton_icon collapse_collapseButton_icon--closed':'collapse_collapseButton_icon collapse_collapseButton_icon--opened'}/>
             </button>
             <div id={`collapsible${title}`} className={isCollapseOpened===false?'collapse_children collapse_children--closed':'collapse_children collapse_children--opened'}>
-                {children}
+                {(!lazy || hasBeenOpened) && children}
             </div>
         </section>
     )   

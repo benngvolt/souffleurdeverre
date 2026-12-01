@@ -57,6 +57,19 @@
             }
         }
 
+        // Bandeau filaire : fond transparent et filet en bas (saisons des dates passées)
+        &--line, &--line--open {
+            background: none;
+            border: none;
+            border-bottom: 1px solid $colorMediumGrey;
+            h4 {
+                color: $colorMediumGrey;
+            }
+            svg {
+                color: $colorMediumGrey;
+            }
+        }
+
         &--edit, &--edit--open {
             border: none;
             height: 45px;
