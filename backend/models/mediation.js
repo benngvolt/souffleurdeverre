@@ -26,8 +26,8 @@ const mediationSchema = mongoose.Schema(
         // identifiants des projets (spectacles) autour desquels l'atelier est mené
         relatedProjects: { type: [String], default: [] },
         workshopDestinations: { type: [destinationSchema], default: [] },
-        // description du projet : une suite de textes enrichis (HTML de l'éditeur Trix)
-        workshopDescription: { type: [String], default: [] },
+        // description du projet : un seul texte enrichi (HTML de l'éditeur Trix)
+        workshopDescription: { type: String, default: '' },
     },
     { timestamps: true }
 );

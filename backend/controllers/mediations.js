@@ -14,7 +14,6 @@ const LIMITS = {
   short: 200,
   region: 10,
   list: 50,
-  descriptions: 30,
   html: 20000,
   hours: 100000,
   participants: 100000,
@@ -101,9 +100,7 @@ function validMediation(body) {
     workshopInfo: text(body.workshopInfo, LIMITS.info, 'Information supplémentaire'),
     relatedProjects: [...new Set(relatedProjects)],
     workshopDestinations: list(body.workshopDestinations, LIMITS.destinations, 'Destinations').map(validDestination),
-    workshopDescription: list(body.workshopDescription, LIMITS.descriptions, 'Description')
-      .map((html) => text(html, LIMITS.html, 'Description'))
-      .filter(Boolean),
+    workshopDescription: text(body.workshopDescription, LIMITS.html, 'Description'),
   };
 }
 
