@@ -344,23 +344,29 @@
             margin-top: 6mm;
         }
 
-        .bilanCover_logos {
-            margin-top: 8mm;
-        }
     }
 
+    // Logos : toujours sur UNE ligne, en bas de la page. Ils se partagent la largeur disponible (ils rétrécissent
+    // plutôt que de passer à la ligne ou de dépasser de la page) ; la hauteur est limitée.
     &_logos {
+        position: absolute;
+        left: 20mm;
+        right: 20mm;
+        bottom: 15mm;
         display: flex;
-        flex-wrap: wrap;
+        flex-wrap: nowrap;
         align-items: center;
         justify-content: center;
-        gap: 6mm 9mm;
-        margin-top: 11mm;
+        gap: 6mm;
 
         img {
             display: block;
-            max-width: 46mm;
-            max-height: 24mm;
+            flex: 0 1 auto;
+            min-width: 0;
+            width: auto;
+            height: auto;
+            max-width: 100%;
+            max-height: 20mm;
             object-fit: contain;
         }
     }
