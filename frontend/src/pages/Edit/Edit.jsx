@@ -268,16 +268,6 @@ function Edit() {
                             </button>
                             <button
                                 type='button'
-                                className={activeSection === 'mediations' ? 'editSection_sidebar_item editSection_sidebar_item--active' : 'editSection_sidebar_item'}
-                                onClick={() => {
-                                    setActiveSection('mediations');
-                                    setMediationsOpened(true);
-                                }}
-                            >
-                                ATELIERS & MÉDIATIONS
-                            </button>
-                            <button
-                                type='button'
                                 className={activeSection === 'contactDetails' ? 'editSection_sidebar_item editSection_sidebar_item--active' : 'editSection_sidebar_item'}
                                 onClick={() => setActiveSection('contactDetails')}
                             >
@@ -303,6 +293,16 @@ function Edit() {
                                 onClick={() => setActiveSection('bilan')}
                             >
                                 GÉNÉRATEUR DE BILAN ARTISTIQUE
+                            </button>
+                            <button
+                                type='button'
+                                className={activeSection === 'mediations' ? 'editSection_sidebar_item editSection_sidebar_item--active' : 'editSection_sidebar_item'}
+                                onClick={() => {
+                                    setActiveSection('mediations');
+                                    setMediationsOpened(true);
+                                }}
+                            >
+                                ATELIERS & MÉDIATIONS
                             </button>
                         </nav>
 
