@@ -85,9 +85,9 @@ function BilanGenerator() {
             <p className='dossierGenerator_title'>GÉNÉRATEUR DE BILAN ARTISTIQUE</p>
 
             <p className='dossierGenerator_tuto'>
-                Génère le bilan d’activité de la compagnie (partie « Médiation et transmission ») à partir des fiches de l’onglet MÉDIATIONS :
+                Génère le bilan d’activité de la compagnie (partie « Médiation et transmission ») à partir des fiches de l’onglet ATELIERS & MÉDIATIONS :
                 rubriques, ateliers, dates, établissements et descriptions sont repris et mis en page selon la charte de la compagnie.
-                Plusieurs bilans peuvent être enregistrés (par période, par financeur...), puis exportés en PDF.
+                Vous choisissez les années du bilan (elles s’inscrivent dans son titre). Plusieurs bilans peuvent être enregistrés (par année, par financeur...), puis exportés en PDF.
             </p>
 
             <button type='button' className='dossierGenerator_startButton' onClick={() => openEditor(null)} disabled={busyId === 'new'}>

@@ -2,7 +2,8 @@ import { createPortal } from 'react-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faArrowDown, faArrowUp, faPlus, faTrashCan } from '@fortawesome/free-solid-svg-icons';
 import TrixField from '../TrixField/TrixField';
-import { CATEGORIES, categoryLabel } from '../../utils/mediations';
+import { CATEGORIES, categoryLabel, formatYears, mediationYears } from '../../utils/mediations';
+import { bilanTitle } from '../../utils/bilan/bilanData';
 
 /* Panneaux de réglage du bilan : couverture, période et fiches retenues, textes complémentaires. */
 
@@ -39,15 +40,15 @@ function Field({ id, label, value, onChange, max = 200, multiline = false, type 
    Couverture
 ---------------------------------- */
 
-export function CoverPanel({ cover, firstPage, logos, onChange, onFirstPage, onClose }) {
+export function CoverPanel({ cover, years, firstPage, logos, onChange, onFirstPage, onClose }) {
     const set = (patch) => onChange({ ...cover, ...patch });
     const toggleLogo = (id) => set({ logos: cover.logos.includes(id) ? cover.logos.filter((current) => current !== id) : [...cover.logos, id] });
 
     return (
-        <PanelShell title='COUVERTURE' label='Édition de la couverture' hint='Les logos s’affichent dans l’ordre où vous les cochez.' onClose={onClose}>
-            <Field id='bilan-title' label='Titre' value={cover.title} onChange={(title) => set({ title })} />
+        <PanelShell title='COUVERTURE' label='Édition de la couverture' hint='Les années cochées (bouton « ANNÉES ET FICHES ») s’ajoutent automatiquement au titre. Les logos s’affichent dans l’ordre où vous les cochez.' onClose={onClose}>
+            <Field id='bilan-title' label='Titre (les années s’y ajoutent)' value={cover.title} onChange={(title) => set({ title })} />
+            <p className='bilanPanel_preview'>Titre affiché : <strong>{bilanTitle(cover.title, years) || '—'}</strong></p>
             <Field id='bilan-subtitle' label='Sous-titre' value={cover.subtitle} onChange={(subtitle) => set({ subtitle })} />
-            <Field id='bilan-period' label='Années couvertes' value={cover.period} onChange={(period) => set({ period })} placeholder='Ex. 2022 / 2023 / 2024 / 2025' />
             <Field id='bilan-note' label='Mention (conventionnement)' value={cover.note} max={2000} multiline onChange={(note) => set({ note })} />
             <Field
                 id='bilan-first-page'
@@ -78,12 +79,14 @@ export function CoverPanel({ cover, firstPage, logos, onChange, onFirstPage, onC
 }
 
 /* ----------------------------------
-   Période et fiches retenues
+   Années et fiches retenues
 ---------------------------------- */
 
-export function SelectionPanel({ mediations, periodStart, periodEnd, excluded, onPeriod, onExcluded, onClose }) {
+export function SelectionPanel({ mediations, availableYears, years, excluded, onYears, onExcluded, onClose }) {
     const isExcluded = (id) => excluded.includes(id);
     const toggle = (id) => onExcluded(isExcluded(id) ? excluded.filter((current) => current !== id) : [...excluded, id]);
+    const toggleYear = (year) => onYears(years.includes(year) ? years.filter((current) => current !== year) : [...years, year].sort((a, b) => a - b));
+    const countFor = (year) => mediations.filter((mediation) => mediationYears(mediation).includes(year)).length;
 
     const byCategory = [...CATEGORIES, ''].map((category) => ({
         category,
@@ -94,17 +97,30 @@ export function SelectionPanel({ mediations, periodStart, periodEnd, excluded, o
 
     return (
         <PanelShell
-            title='PÉRIODE ET FICHES'
-            label='Période et fiches du bilan'
-            hint='Avec une période, seules les destinations ayant au moins une date dans cette période sont reprises. Les fiches se modifient dans l’onglet MÉDIATIONS : le bilan est toujours à jour.'
+            title='ANNÉES ET FICHES'
+            label='Années et fiches du bilan'
+            hint='Seules les destinations ayant au moins une date dans les années cochées sont reprises, et ces années s’inscrivent dans le titre. Les fiches se modifient dans l’onglet ATELIERS & MÉDIATIONS : le bilan est toujours à jour.'
             onClose={onClose}
         >
-            <Field id='bilan-from' label='Du' type='date' value={periodStart} onChange={(value) => onPeriod({ periodStart: value, periodEnd })} />
-            <Field id='bilan-to' label='Au' type='date' value={periodEnd} onChange={(value) => onPeriod({ periodStart, periodEnd: value })} />
-            {(periodStart || periodEnd) && (
-                <button type='button' className='bilanPanel_link' onClick={() => onPeriod({ periodStart: '', periodEnd: '' })}>
-                    Retirer la période
-                </button>
+            <p className='dossierPanel_label'>Années{years.length > 0 ? ` : ${formatYears(years)}` : ''}</p>
+            {availableYears.length === 0 && <p className='dossierPanel_hint'>Aucune date n’est encore saisie dans les ateliers et médiations.</p>}
+            <ul className='bilanPanel_years'>
+                {availableYears.map((year) => (
+                    <li key={year}>
+                        <label>
+                            <input type='checkbox' checked={years.includes(year)} onChange={() => toggleYear(year)} />
+                            <span>{year}</span>
+                            <em>{countFor(year)} fiche{countFor(year) > 1 ? 's' : ''}</em>
+                        </label>
+                    </li>
+                ))}
+            </ul>
+            <div className='bilanPanel_bulk'>
+                <button type='button' className='bilanPanel_link' onClick={() => onYears([...availableYears])}>Toutes les années</button>
+                <button type='button' className='bilanPanel_link' onClick={() => onYears([])}>Aucune</button>
+            </div>
+            {years.length === 0 && availableYears.length > 0 && (
+                <p className='dossierPanel_hint'>Aucune année cochée : toutes les années sont reprises, et le titre n’en mentionne aucune.</p>
             )}
 
             <p className='dossierPanel_label'>Fiches reprises ({mediations.length - mediations.filter((mediation) => isExcluded(mediation._id)).length}/{mediations.length})</p>
@@ -113,13 +129,13 @@ export function SelectionPanel({ mediations, periodStart, periodEnd, excluded, o
                 <button type='button' className='bilanPanel_link' onClick={() => onExcluded(mediations.map((mediation) => mediation._id))}>Tout décocher</button>
             </div>
 
-            {mediations.length === 0 && <p className='dossierPanel_hint'>Aucune médiation : ajoutez-en dans l’onglet MÉDIATIONS.</p>}
+            {mediations.length === 0 && <p className='dossierPanel_hint'>Aucun atelier ni médiation : ajoutez-en dans l’onglet ATELIERS & MÉDIATIONS.</p>}
             {byCategory
                 .filter(({ items }) => items.length > 0)
                 .map(({ category, items }) => (
                     <div key={category || 'none'} className='bilanPanel_category'>
                         <p className='bilanPanel_categoryTitle'>{category ? categoryLabel(category) : 'Sans rubrique'}</p>
-                        {!category && <p className='dossierPanel_hint'>Choisissez leur rubrique dans l’onglet MÉDIATIONS.</p>}
+                        {!category && <p className='dossierPanel_hint'>Choisissez leur rubrique dans l’onglet ATELIERS & MÉDIATIONS.</p>}
                         <ul className='bilanPanel_fiches'>
                             {items.map((mediation) => (
                                 <li key={mediation._id}>

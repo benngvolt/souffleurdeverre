@@ -18,7 +18,7 @@ import { faPenToSquare, faTrashCan } from '@fortawesome/free-solid-svg-icons';
 function Edit() {
     /*----- CONST NAVIGATION DASHBOARD ----*/
     const [activeSection, setActiveSection] = useState('projects');
-    // Une fois ouvert, l'onglet MÉDIATIONS reste monté : une saisie en cours survit au changement d'onglet
+    // Une fois ouvert, l'onglet ATELIERS & MÉDIATIONS reste monté : une saisie en cours survit au changement d'onglet
     const [mediationsOpened, setMediationsOpened] = useState(false);
 
     /*----- CONST CONFIRMBOX ----*/
@@ -274,7 +274,7 @@ function Edit() {
                                     setMediationsOpened(true);
                                 }}
                             >
-                                MÉDIATIONS
+                                ATELIERS & MÉDIATIONS
                             </button>
                             <button
                                 type='button'

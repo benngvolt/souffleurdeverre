@@ -266,6 +266,43 @@
                 color: $colorDarkGrey;
             }
 
+            &_category {
+                margin-top: 40px;
+            }
+
+            &_categoryTitle {
+                margin: 0;
+                padding-bottom: 6px;
+                border-bottom: 2px solid $colorDarkGrey;
+                font-family: 'MainFont_light';
+                font-size: 22px;
+                font-weight: bold;
+                color: $colorDarkGrey;
+
+                span {
+                    font-weight: normal;
+                    font-size: 16px;
+                    color: $colorMediumGrey;
+                }
+
+                @media only screen and (max-width: $mobileMaxWidth) {
+                    font-size: 18px;
+                }
+            }
+
+            &_yearTitle {
+                margin: 22px 0 0 0;
+                font-family: 'SpecialFont_regular';
+                font-weight: normal;
+                font-size: 34px;
+                line-height: 1;
+                color: $colorDarkGrey;
+
+                @media only screen and (max-width: $mobileMaxWidth) {
+                    font-size: 26px;
+                }
+            }
+
             &_mediationsList_item_details {
                 margin: 4px 0 0 0;
                 font-family: 'MainFont_light';

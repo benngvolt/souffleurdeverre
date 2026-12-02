@@ -79,6 +79,39 @@ export function formatDateEntries(entries, { nonBreaking = false } = {}) {
     return texts.join(' ; ');
 }
 
+/* Années civiles couvertes par des dates (un jour, ou une période qui peut s'étendre sur plusieurs années) */
+export function yearsOfDates(entries) {
+    const years = new Set();
+
+    (entries || []).map(normalizeDateEntry).filter((entry) => entry.start).forEach(({ start, end }) => {
+        const last = Number((end || start).slice(0, 4));
+        for (let year = Number(start.slice(0, 4)); year <= last; year += 1) years.add(year);
+    });
+
+    return [...years].sort((a, b) => a - b);
+}
+
+/* Années d'une médiation de l'API : celles de toutes ses destinations */
+export function mediationYears(mediation) {
+    const years = new Set();
+    (mediation.workshopDestinations || []).forEach((destination) => yearsOfDates(destination.dates).forEach((year) => years.add(year)));
+    return [...years].sort((a, b) => a - b);
+}
+
+/* « 2025 », « 2025 - 2026 » (années qui se suivent), « 2022 / 2024 - 2025 » (suites séparées) */
+export function formatYears(years) {
+    const sorted = [...new Set(years)].sort((a, b) => a - b);
+    const runs = [];
+
+    sorted.forEach((year) => {
+        const last = runs[runs.length - 1];
+        if (last && year === last[last.length - 1] + 1) last.push(year);
+        else runs.push([year]);
+    });
+
+    return runs.map((run) => (run.length > 1 ? `${run[0]} - ${run[run.length - 1]}` : String(run[0]))).join(' / ');
+}
+
 /* ----------------------------------
    Intervenants : { name, role }
 ---------------------------------- */

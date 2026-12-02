@@ -145,7 +145,6 @@ export function BilanCover({ cover, logos }) {
                 <p className='bilanCover_company'>LE SOUFFLEUR DE VERRE</p>
                 {cover.title && <h1 className='bilanCover_title'>{cover.title}</h1>}
                 {cover.subtitle && <p className='bilanCover_line'>{cover.subtitle}</p>}
-                {cover.period && <p className='bilanCover_line'>{cover.period}</p>}
                 {cover.note && <p className='bilanCover_note'>{cover.note}</p>}
                 {logos.length > 0 && (
                     <div className='bilanCover_logos'>

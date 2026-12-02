@@ -1,6 +1,6 @@
-import { CATEGORIES, normalizeDateEntry, sortDateEntries } from '../mediations';
+import { CATEGORIES, formatYears, mediationYears, normalizeDateEntry, sortDateEntries, yearsOfDates } from '../mediations';
 
-/* Données du bilan artistique : les fiches de l'onglet MÉDIATIONS sont rangées par rubrique, regroupées par nom
+/* Données du bilan artistique : les fiches de l'onglet ATELIERS & MÉDIATIONS sont rangées par rubrique, regroupées par nom
    d'atelier et classées par date. Aucune donnée n'est copiée dans le bilan : tout est relu à l'ouverture. */
 
 let noteCounter = 0;
@@ -10,20 +10,30 @@ export const DEFAULT_NOTE =
     'la Région Auvergne-Rhône-Alpes, et la Ville de Clermont-Ferrand.';
 
 export function defaultCover() {
-    return { title: 'BILAN ARTISTIQUE', subtitle: '', period: '', note: DEFAULT_NOTE, logos: [] };
+    return { title: 'BILAN ARTISTIQUE', subtitle: '', note: DEFAULT_NOTE, logos: [] };
 }
 
 export function defaultBilan() {
-    return { cover: defaultCover(), periodStart: '', periodEnd: '', firstPage: 2, excludedMediations: [], notes: [] };
+    return { cover: defaultCover(), years: [], firstPage: 2, excludedMediations: [], notes: [] };
 }
 
-/* Brouillon de l'API -> état de l'éditeur (les champs absents des anciens brouillons reçoivent leur valeur par défaut) */
-export function toBilanState(bilan) {
+/* Années (civiles) où il y a eu des ateliers ou des médiations, de la plus ancienne à la plus récente */
+export function availableYears(mediations) {
+    const years = new Set();
+    (mediations || []).forEach((mediation) => mediationYears(mediation).forEach((year) => years.add(year)));
+    return [...years].sort((a, b) => a - b);
+}
+
+/* Titre du bilan : le titre de la couverture suivi des années choisies (« BILAN ARTISTIQUE 2025 - 2026 ») */
+export const bilanTitle = (title, years) => [String(title || '').trim(), formatYears(years)].filter(Boolean).join(' ');
+
+/* Brouillon de l'API -> état de l'éditeur (les champs absents des anciens brouillons reçoivent leur valeur par défaut).
+   Un nouveau bilan reprend par défaut toutes les années où il y a des ateliers ou des médiations. */
+export function toBilanState(bilan, yearsForNew = []) {
     const defaults = defaultBilan();
     return {
         cover: { ...defaults.cover, ...(bilan?.cover || {}), logos: [...(bilan?.cover?.logos || [])] },
-        periodStart: bilan?.periodStart || '',
-        periodEnd: bilan?.periodEnd || '',
+        years: bilan ? [...(bilan.years || [])] : [...yearsForNew],
         firstPage: bilan?.firstPage || defaults.firstPage,
         excludedMediations: [...(bilan?.excludedMediations || [])],
         notes: (bilan?.notes || []).map((note) => ({ id: `note-${noteCounter++}`, title: note.title || '', html: note.html || '' })),
@@ -35,8 +45,7 @@ export function toBilanPayload(state, name) {
     return {
         name,
         cover: { ...state.cover },
-        periodStart: state.periodStart,
-        periodEnd: state.periodEnd,
+        years: [...state.years].sort((a, b) => a - b),
         firstPage: Number(state.firstPage) || 2,
         excludedMediations: [...state.excludedMediations].sort(),
         notes: state.notes.map((note) => ({ title: note.title, html: note.html })),
@@ -73,28 +82,29 @@ function toDestination(raw) {
     };
 }
 
-// La destination a-t-elle au moins une date dans la période choisie ? (jours ou périodes qui la chevauchent)
-function inPeriod(destination, periodStart, periodEnd) {
-    if (!periodStart && !periodEnd) return true;
-    return destination.dates.some((entry) => (!periodEnd || entry.start <= periodEnd) && (!periodStart || (entry.end || entry.start) >= periodStart));
+// La destination a-t-elle au moins une date dans l'une des années choisies ?
+function inYears(destination, years) {
+    return yearsOfDates(destination.dates).some((year) => years.includes(year));
 }
 
 /* Fiches -> rubriques -> groupes (même nom d'atelier) -> fiches, avec leurs destinations retenues.
    Retourne [{ category, groups: [{ key, name, fiches: [{ mediation, destinations }] }] }] ; les rubriques vides n'y figurent pas. */
-export function buildBilanSections(mediations, { periodStart = '', periodEnd = '', excluded = [] } = {}) {
+export function buildBilanSections(mediations, { years = [], excluded = [] } = {}) {
     const skipped = new Set(excluded);
     const byCategory = new Map();
 
     (mediations || [])
         .filter((mediation) => !skipped.has(mediation._id))
         .forEach((mediation) => {
-            const destinations = (mediation.workshopDestinations || [])
-                .map(toDestination)
-                .filter((destination) => inPeriod(destination, periodStart, periodEnd))
-                .sort((a, b) => firstDay(a).localeCompare(firstDay(b)));
+            const all = (mediation.workshopDestinations || []).map(toDestination);
+            // Avec des années choisies : les destinations datées de ces années, et les destinations sans date (qui partagent
+            // celles d'une autre destination de la fiche) tant que la fiche en a au moins une. Sans année : tout.
+            const matching = all.filter((destination) => destination.dates.length > 0 && inYears(destination, years));
+            const kept = years.length === 0 ? all : matching.length > 0 ? [...matching, ...all.filter((destination) => destination.dates.length === 0)] : [];
+            const destinations = kept.sort((a, b) => firstDay(a).localeCompare(firstDay(b)));
 
-            // avec une période choisie, une fiche sans destination dans cette période n'a pas lieu d'apparaître
-            if ((periodStart || periodEnd) && destinations.length === 0) return;
+            // avec des années choisies, une fiche sans destination dans ces années n'a pas lieu d'apparaître
+            if (years.length > 0 && destinations.length === 0) return;
 
             const category = CATEGORIES.includes(mediation.category) ? mediation.category : '';
             const key = normalizeName(mediation.workshopName);

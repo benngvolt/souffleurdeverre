@@ -94,9 +94,9 @@ function MediationForm({ mediation, onClose, onSaved }) {
             }}
         >
             <button type='button' className='mediationForm_backButton' onClick={leave}>
-                &lt; RETOUR À LA LISTE DES MÉDIATIONS
+                &lt; RETOUR À LA LISTE DES ATELIERS ET MÉDIATIONS
             </button>
-            <p className='mediationForm_title'>{mediation ? form.workshopName || 'Médiation' : 'Nouvelle médiation'}</p>
+            <p className='mediationForm_title'>{mediation ? form.workshopName || 'Atelier' : 'Nouvel atelier ou médiation'}</p>
 
             <section className='mediationForm_section'>
                 <div className='mediationForm_field'>

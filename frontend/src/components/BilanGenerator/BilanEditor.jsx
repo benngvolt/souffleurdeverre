@@ -8,7 +8,7 @@ import { CoverPanel, NotesPanel, SelectionPanel } from './BilanPanels';
 import PageOverview from '../DossierGenerator/PageOverview';
 import { NamePrompt } from '../DossierGenerator/DossierEditor';
 import ConfirmBox from '../ConfirmBox/ConfirmBox';
-import { buildBilanSections, toBilanPayload, toBilanState } from '../../utils/bilan/bilanData';
+import { availableYears, bilanTitle, buildBilanSections, toBilanPayload, toBilanState } from '../../utils/bilan/bilanData';
 import { buildPdfFileName, formatDateTime } from '../../utils/dossier/dossierExport';
 import { apiFetch } from '../../utils/api';
 import { PAGE } from '../DossierGenerator/dossierConfig';
@@ -32,7 +32,7 @@ const defaultName = (date = new Date()) => {
 /* Éditeur de bilan : aperçu des pages à gauche et au centre, réglages (couverture, période et fiches,
    textes complémentaires) dans un panneau à droite, export en PDF par l'impression du navigateur. */
 function BilanEditor({ bilan, mediations, logos, onBack }) {
-    const [state, setState] = useState(() => toBilanState(bilan));
+    const [state, setState] = useState(() => toBilanState(bilan, availableYears(mediations)));
     const [name, setName] = useState(() => (bilan ? bilan.name : defaultName()));
     const [draftId, setDraftId] = useState(bilan ? bilan._id : null);
     const [zoom, setZoom] = useState(fitZoom);
@@ -61,10 +61,13 @@ function BilanEditor({ bilan, mediations, logos, onBack }) {
     }, [dirty]);
 
     const sections = useMemo(
-        () => buildBilanSections(mediations, { periodStart: state.periodStart, periodEnd: state.periodEnd, excluded: state.excludedMediations }),
-        [mediations, state.periodStart, state.periodEnd, state.excludedMediations]
+        () => buildBilanSections(mediations, { years: state.years, excluded: state.excludedMediations }),
+        [mediations, state.years, state.excludedMediations]
     );
     const blocks = useMemo(() => buildBilanBlocks(sections, state.notes), [sections, state.notes]);
+    const yearsInData = useMemo(() => availableYears(mediations), [mediations]);
+    const fullTitle = bilanTitle(state.cover.title, state.years);
+    const displayedCover = useMemo(() => ({ ...state.cover, title: fullTitle }), [state.cover, fullTitle]);
     const coverLogos = useMemo(
         () => state.cover.logos.map((id) => logos.find((logo) => logo._id === id)).filter(Boolean),
         [state.cover.logos, logos]
@@ -115,7 +118,7 @@ function BilanEditor({ bilan, mediations, logos, onBack }) {
         setExporting(true);
 
         const originalTitle = document.title;
-        document.title = buildPdfFileName(name || 'BILAN', new Date(), 'A4-RVB');
+        document.title = buildPdfFileName(fullTitle || name || 'BILAN', new Date(), 'A4-RVB');
 
         const restore = () => {
             document.title = originalTitle;
@@ -166,7 +169,7 @@ function BilanEditor({ bilan, mediations, logos, onBack }) {
                         COUVERTURE
                     </button>
                     <button type='button' className={`dossierEditor_toolbar_button ${panel === 'selection' ? 'dossierEditor_toolbar_button--active' : ''}`} onClick={() => togglePanel('selection')}>
-                        PÉRIODE ET FICHES
+                        ANNÉES ET FICHES
                     </button>
                     <button type='button' className={`dossierEditor_toolbar_button ${panel === 'notes' ? 'dossierEditor_toolbar_button--active' : ''}`} onClick={() => togglePanel('notes')}>
                         TEXTES
@@ -191,17 +194,17 @@ function BilanEditor({ bilan, mediations, logos, onBack }) {
             </header>
 
             <p className='dossierEditor_hint'>
-                {ficheCount} fiche{ficheCount > 1 ? 's' : ''} · {destinationCount} destination{destinationCount > 1 ? 's' : ''}. Le contenu vient de l’onglet MÉDIATIONS.
+                {ficheCount} fiche{ficheCount > 1 ? 's' : ''} · {destinationCount} destination{destinationCount > 1 ? 's' : ''}. Le contenu vient de l’onglet ATELIERS & MÉDIATIONS.
                 Pour l’export : destination « Enregistrer au format PDF », marges « Aucune », option « Graphiques d’arrière-plan » cochée.
             </p>
             {withoutCategory && (
                 <p className='dossierEditor_warning' role='alert'>
-                    Certaines fiches n’ont pas de rubrique : elles apparaissent en fin de document. Choisissez leur rubrique dans l’onglet MÉDIATIONS.
+                    Certaines fiches n’ont pas de rubrique : elles apparaissent en fin de document. Choisissez leur rubrique dans l’onglet ATELIERS & MÉDIATIONS.
                 </p>
             )}
             {blocks.length === 0 && (
                 <p className='dossierEditor_warning' role='alert'>
-                    Aucune fiche à afficher : vérifiez la période et les fiches cochées (bouton « PÉRIODE ET FICHES »).
+                    Aucune fiche à afficher : vérifiez les années et les fiches cochées (bouton « ANNÉES ET FICHES »).
                 </p>
             )}
 
@@ -210,7 +213,7 @@ function BilanEditor({ bilan, mediations, logos, onBack }) {
                     <PageOverview pagesRef={pagesRef} scrollRef={scrollRef} ready dragging={false} labels={OVERVIEW_LABELS} hint={null} />
                     <div ref={scrollRef} className='dossierEditor_main'>
                         <div ref={pagesRef} className='dossierEditor_pages' style={{ zoom, counterReset: `dossierPage ${Math.max(0, (Number(state.firstPage) || 2) - 1)}` }}>
-                            <BilanCover cover={state.cover} logos={coverLogos} />
+                            <BilanCover cover={displayedCover} logos={coverLogos} />
                             <BilanFlowPages blocks={blocks} />
                         </div>
                     </div>
@@ -220,6 +223,7 @@ function BilanEditor({ bilan, mediations, logos, onBack }) {
             {panel === 'cover' && (
                 <CoverPanel
                     cover={state.cover}
+                    years={state.years}
                     firstPage={state.firstPage}
                     logos={logos}
                     onChange={(cover) => patch({ cover })}
@@ -230,10 +234,10 @@ function BilanEditor({ bilan, mediations, logos, onBack }) {
             {panel === 'selection' && (
                 <SelectionPanel
                     mediations={mediations}
-                    periodStart={state.periodStart}
-                    periodEnd={state.periodEnd}
+                    availableYears={yearsInData}
+                    years={state.years}
                     excluded={state.excludedMediations}
-                    onPeriod={patch}
+                    onYears={(years) => patch({ years })}
                     onExcluded={(excludedMediations) => patch({ excludedMediations })}
                     onClose={() => setPanel(null)}
                 />

@@ -485,3 +485,48 @@
         }
     }
 }
+
+.bilanPanel {
+    &_preview {
+        margin: 6px 0 0 0;
+        font-size: 13px;
+        color: $colorMediumGrey;
+
+        strong {
+            color: $colorDarkGrey;
+        }
+    }
+
+    &_years {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 0 12px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+
+        label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 5px 0;
+            font-size: 15px;
+
+            @include hoverable {
+                cursor: pointer;
+            }
+
+            input {
+                flex-shrink: 0;
+                accent-color: black;
+            }
+
+            em {
+                margin-left: auto;
+                font-size: 12px;
+                font-style: normal;
+                color: $colorMediumGrey;
+            }
+        }
+    }
+}
