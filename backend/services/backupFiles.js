@@ -10,6 +10,7 @@ const FILE_PREFIXES = [
   'projects_images/',
   'biographies_images/',
   'logos/',
+  'dossiers_images/',
   'pdfList/',
   'pro_space_documents/',
   'pro_space_zips/',

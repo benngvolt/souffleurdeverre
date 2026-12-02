@@ -244,7 +244,7 @@ function respondError(res, error, fallback) {
    Le navigateur n'intègre dans un PDF les photos WebP qu'en les décompressant (fichiers énormes), alors qu'un JPEG est
    repris tel quel. Cette route renvoie donc une photo du site en JPEG, à la largeur utile (pour ne pas dépasser le poids visé).
    Elle ne lit que les dossiers de photos du site (jamais d'adresse libre). */
-const EXPORT_IMAGE_PREFIXES = ['projects_images/', 'biographies_images/', 'logos/'];
+const EXPORT_IMAGE_PREFIXES = ['projects_images/', 'biographies_images/', 'logos/', 'dossiers_images/'];
 
 function objectPathFromUrl(url) {
   const base = `https://storage.googleapis.com/${bucket.name}/`;
@@ -264,6 +264,9 @@ function boundedInteger(value, min, max, fallback) {
   const number = Number.parseInt(value, 10);
   return Number.isFinite(number) ? Math.min(max, Math.max(min, number)) : fallback;
 }
+
+/* ----- photo envoyée depuis le générateur : l'adresse enregistrée est celle du bucket ----- */
+exports.photoUploaded = (req, res) => res.status(201).json({ imageUrl: req.dossierPhotoUrl });
 
 exports.exportImage = async (req, res) => {
   const objectPath = objectPathFromUrl(req.query.url);

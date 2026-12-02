@@ -245,6 +245,32 @@ async function uploadImage(req, res, next) {
 }
 
 /* ----------------------------
+   Upload d'une photo pour un dossier artistique
+---------------------------- */
+
+// Photo envoyée depuis le générateur de dossier : elle ne dépend d'aucun projet. Orientation corrigée, largeur limitée
+// (assez large pour l'impression), jamais recadrée ni agrandie.
+async function uploadDossierPhoto(req, res, next) {
+  try {
+    if (!req.file) {
+      return res.status(400).json({ error: 'Aucune photo reçue.' });
+    }
+
+    const resized = await sharp(req.file.buffer)
+      .rotate()
+      .resize({ width: 2400, fit: 'inside', withoutEnlargement: true })
+      .toFormat('webp', { quality: 88 })
+      .toBuffer();
+
+    req.dossierPhotoUrl = await uploadBufferToGCS(createUniqueFileName('dossiers_images', req.file.originalname, 'webp'), resized, 'image/webp');
+    return next();
+  } catch (error) {
+    console.error('Erreur uploadDossierPhoto :', error);
+    return res.status(500).json({ error: 'Erreur lors du traitement de la photo.' });
+  }
+}
+
+/* ----------------------------
    Upload single logo image
 ---------------------------- */
 
@@ -353,6 +379,7 @@ module.exports = {
   uploadImages,
   uploadImage,
   uploadLogoImage,
+  uploadDossierPhoto,
   uploadPdfs,
   uploadProDocuments,
 };
