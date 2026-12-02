@@ -2,15 +2,14 @@ const mongoose = require('mongoose');
 
 /* Brouillon de bilan artistique (générateur de bilan du back-office).
 
-   On n'enregistre que les choix faits dans l'éditeur : couverture, période, fiches de médiation écartées et
+   On n'enregistre que les choix faits dans l'éditeur : couverture, années, fiches de médiation écartées et
    textes complémentaires. Le contenu des fiches (dates, lieux, descriptions...) est relu depuis l'onglet
-   MÉDIATIONS à chaque ouverture : le bilan est donc toujours à jour. */
+   ATELIERS & MÉDIATIONS à chaque ouverture : le bilan est donc toujours à jour. */
 
 const coverSchema = new mongoose.Schema(
   {
     title: { type: String, default: '' },
     subtitle: { type: String, default: '' },
-    period: { type: String, default: '' },
     note: { type: String, default: '' },
     // logos du site (partenaires) affichés en bas de la couverture, dans cet ordre
     logos: { type: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Logo' }], default: [] },
@@ -30,9 +29,9 @@ const bilanSchema = new mongoose.Schema(
   {
     name: { type: String, required: true, trim: true, maxlength: 120 },
     cover: { type: coverSchema, default: () => ({}) },
-    // « AAAA-MM-JJ » ou vide : seules les destinations ayant au moins une date dans cette période sont reprises
-    periodStart: { type: String, default: '' },
-    periodEnd: { type: String, default: '' },
+    // années (civiles) du bilan : seules les destinations ayant au moins une date dans l'une de ces années sont reprises ;
+    // elles s'inscrivent dans le titre (« BILAN ARTISTIQUE 2025 - 2026 »). Vide : toutes les années.
+    years: { type: [Number], default: [] },
     // numéro de la première page après la couverture (le bilan peut faire suite à d'autres parties)
     firstPage: { type: Number, default: 2, min: 1, max: 999 },
     excludedMediations: { type: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Mediation' }], default: [] },

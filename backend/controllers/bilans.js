@@ -9,6 +9,7 @@ const LIMITS = {
   note: 2000,
   logos: 12,
   excluded: 5000,
+  years: 60,
   notes: 20,
   noteTitle: 200,
   html: 20000,
@@ -35,14 +36,14 @@ function ids(value, max, where) {
   return [...new Set(content)];
 }
 
-// « AAAA-MM-JJ » réel, ou vide
-function day(value, where) {
-  const content = value === undefined || value === null ? '' : value;
-  if (content === '') return '';
-  if (typeof content !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(content)) fail(`${where} : date invalide.`);
-  const date = new Date(`${content}T00:00:00.000Z`);
-  if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== content) fail(`${where} : date invalide.`);
-  return content;
+// Années civiles : entiers, sans doublon, du plus ancien au plus récent
+function years(value) {
+  const content = value === undefined || value === null ? [] : value;
+  if (!Array.isArray(content) || content.length > LIMITS.years) fail(`Années : liste invalide (${LIMITS.years} au maximum).`);
+  content.forEach((year) => {
+    if (!Number.isInteger(year) || year < 1900 || year > 2200) fail('Années : année invalide.');
+  });
+  return [...new Set(content)].sort((a, b) => a - b);
 }
 
 function validName(value) {
@@ -56,10 +57,6 @@ function validContent(body) {
   const cover = body.cover === undefined || body.cover === null ? {} : body.cover;
   if (typeof cover !== 'object' || Array.isArray(cover)) fail('Couverture : contenu invalide.');
 
-  const periodStart = day(body.periodStart, 'Début de la période');
-  const periodEnd = day(body.periodEnd, 'Fin de la période');
-  if (periodStart && periodEnd && periodEnd < periodStart) fail('La fin de la période ne peut pas précéder son début.');
-
   const firstPage = body.firstPage === undefined || body.firstPage === null || body.firstPage === '' ? 2 : Number(body.firstPage);
   if (!Number.isInteger(firstPage) || firstPage < 1 || firstPage > 999) fail('Numéro de la première page : nombre entier de 1 à 999.');
 
@@ -70,12 +67,10 @@ function validContent(body) {
     cover: {
       title: text(cover.title, LIMITS.short, 'Couverture, titre'),
       subtitle: text(cover.subtitle, LIMITS.short, 'Couverture, sous-titre'),
-      period: text(cover.period, LIMITS.short, 'Couverture, période'),
       note: text(cover.note, LIMITS.note, 'Couverture, mention'),
       logos: ids(cover.logos, LIMITS.logos, 'Couverture, logos'),
     },
-    periodStart,
-    periodEnd,
+    years: years(body.years),
     firstPage,
     excludedMediations: ids(body.excludedMediations, LIMITS.excluded, 'Fiches écartées'),
     notes: notes.map((note, index) => {
@@ -172,8 +167,7 @@ exports.duplicateBilan = async (req, res) => {
     const copy = new Bilan({
       name,
       cover: source.cover,
-      periodStart: source.periodStart,
-      periodEnd: source.periodEnd,
+      years: source.years,
       firstPage: source.firstPage,
       excludedMediations: source.excludedMediations,
       notes: source.notes,
