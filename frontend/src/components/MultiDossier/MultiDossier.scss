@@ -17,11 +17,6 @@
     counter-increment: dossierPage;
 }
 
-// Dossier de lecture seule : pas de bouton « changer la photo »
-.multiPages .photoFrame_choose {
-    display: none;
-}
-
 // Sommaire : même colonne que les pages de texte
 .dossierPage--summary {
     .dossierTitle {
