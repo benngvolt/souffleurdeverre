@@ -14,11 +14,11 @@ import { buildEventParts } from '../../utils/bilan/bilanEvents';
 import { Context } from '../../utils/Context';
 import { buildPdfFileName, formatDateTime } from '../../utils/dossier/dossierExport';
 import { apiFetch } from '../../utils/api';
-import { PAGE } from '../DossierGenerator/dossierConfig';
+import { FormatContext, formatOf, usePrintPageSize } from '../../utils/dossier/pageFormat';
+import { fitZoom } from '../DossierGenerator/DossierEditor';
 import '../DossierGenerator/DossierGenerator.scss';
 import './BilanGenerator.scss';
 
-const PAGE_WIDTH_PX = (PAGE.widthMm * 96) / 25.4;
 const OVERVIEW_LABELS = {
     cover: 'COUVERTURE',
     'bilan-summary': 'SOMMAIRE',
@@ -29,12 +29,6 @@ const OVERVIEW_LABELS = {
     'bilan-notes': 'TEXTES COMPLÉMENTAIRES',
 };
 
-function fitZoom() {
-    const width = window.innerWidth || document.documentElement.clientWidth || 1200;
-    // l'aperçu à gauche occupe 214 px
-    return Math.min(1, Math.max(0.3, (width - 214 - 48) / PAGE_WIDTH_PX));
-}
-
 const defaultName = (date = new Date()) => {
     const pad = (value) => String(value).padStart(2, '0');
     return `Bilan du ${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()} à ${pad(date.getHours())}h${pad(date.getMinutes())}`;
@@ -42,7 +36,10 @@ const defaultName = (date = new Date()) => {
 
 /* Éditeur de bilan : aperçu des pages à gauche et au centre, réglages (couverture, période et fiches,
    textes complémentaires) dans un panneau à droite, export en PDF par l'impression du navigateur. */
-function BilanEditor({ bilan, mediations, logos, onBack }) {
+function BilanEditor({ bilan, formatId, mediations, logos, onBack }) {
+    // format de page : celui du bilan ouvert, ou celui choisi pour un nouveau bilan
+    const format = formatOf(bilan ? bilan.format : formatId);
+    usePrintPageSize(format);
     // dates des projets : les mêmes événements que le calendrier du site (représentations, résidences)
     const { seasonEvents } = useContext(Context);
     const events = useMemo(() => seasonEvents || [], [seasonEvents]);
@@ -50,7 +47,7 @@ function BilanEditor({ bilan, mediations, logos, onBack }) {
     const [state, setState] = useState(() => toBilanState(bilan));
     const [name, setName] = useState(() => (bilan ? bilan.name : defaultName()));
     const [draftId, setDraftId] = useState(bilan ? bilan._id : null);
-    const [zoom, setZoom] = useState(fitZoom);
+    const [zoom, setZoom] = useState(() => fitZoom(format));
     const [panel, setPanel] = useState(null); // 'cover' | 'selection' | 'notes' | null
     const [saving, setSaving] = useState(false);
     const [saveStatus, setSaveStatus] = useState(null); // { type: 'success' | 'error', text }
@@ -123,7 +120,7 @@ function BilanEditor({ bilan, mediations, logos, onBack }) {
         setSaveStatus(null);
         try {
             const saved = asNew
-                ? await apiFetch('/api/bilans', { method: 'POST', auth: true, json: payload })
+                ? await apiFetch('/api/bilans', { method: 'POST', auth: true, json: { ...payload, format: format.id } })
                 : await apiFetch(`/api/bilans/${draftId}`, { method: 'PUT', auth: true, json: payload });
 
             setDraftId(saved._id);
@@ -149,7 +146,7 @@ function BilanEditor({ bilan, mediations, logos, onBack }) {
         setExporting(true);
 
         const originalTitle = document.title;
-        document.title = buildPdfFileName(fullTitle || name || 'BILAN', new Date(), 'A4-RVB');
+        document.title = buildPdfFileName(fullTitle || name || 'BILAN', new Date(), format.id);
 
         const restore = () => {
             document.title = originalTitle;
@@ -165,7 +162,8 @@ function BilanEditor({ bilan, mediations, logos, onBack }) {
     const togglePanel = (value) => setPanel((current) => (current === value ? null : value));
 
     return createPortal(
-        <div className={`dossierEditor ${panel ? 'dossierEditor--withPanel' : ''}`} lang='fr'>
+        <FormatContext.Provider value={format}>
+        <div className={`dossierEditor ${format.className} ${panel ? 'dossierEditor--withPanel' : ''}`} lang='fr'>
             <header className='dossierEditor_toolbar'>
                 <button type='button' className='dossierEditor_toolbar_button' onClick={handleBack}>
                     <FontAwesomeIcon icon={faArrowLeft} /> BILANS
@@ -285,7 +283,8 @@ function BilanEditor({ bilan, mediations, logos, onBack }) {
                 affirmativeChoice={onBack}
                 negativeChoice={() => setAskLeave(false)}
             />
-        </div>,
+        </div>
+        </FormatContext.Provider>,
         document.body
     );
 }

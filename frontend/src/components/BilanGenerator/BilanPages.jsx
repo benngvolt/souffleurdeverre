@@ -3,13 +3,13 @@ import Paginator from '../DossierGenerator/Paginator';
 import { sanitizeHtml } from '../../utils/dossier/dossierData';
 import { categoryLabel, formatDateEntries, formatHours, participantsWord, stakeholderText } from '../../utils/mediations';
 import { destinationPlace, samePlace } from '../../utils/bilan/bilanData';
+import { useFormat } from '../../utils/dossier/pageFormat';
 
-/* Pages du bilan artistique (A4 paysage, mêmes polices et même charte que le dossier artistique).
+/* Pages du bilan artistique (A4 paysage ou portrait, mêmes polices et même charte que le dossier artistique).
    La mise en page reprend le bilan d'activité de la compagnie : titres à 97 mm du bord, dates alignées à droite
    dans la colonne de gauche, établissement et détails dans la colonne de droite. */
 
-// Colonne de texte : de 31 mm à 284 mm. La hauteur utile va jusqu'au numéro de page.
-export const BILAN_FLOW = { widthMm: 253, capacityMm: 189 };
+// Colonne de texte (paysage : de 31 mm à 284 mm) : voir pageFormat.js. La hauteur utile va jusqu'au numéro de page.
 
 const Html = ({ html, className }) => <div className={className} dangerouslySetInnerHTML={{ __html: sanitizeHtml(html) }} />;
 const hasText = (html) => (html || '').replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').trim() !== '';
@@ -304,14 +304,15 @@ export function BilanCover({ cover, logos, compact = false }) {
 ---------------------------------- */
 
 export function BilanFlowPages({ blocks }) {
+    const format = useFormat();
     if (!blocks.length) return null;
 
     return (
         <Paginator
             blocks={blocks}
-            widthMm={BILAN_FLOW.widthMm}
-            firstCapacityMm={BILAN_FLOW.capacityMm}
-            capacityMm={BILAN_FLOW.capacityMm}
+            widthMm={format.bilanWidthMm}
+            firstCapacityMm={format.capacityMm}
+            capacityMm={format.capacityMm}
             renderPage={(pageBlocks, pageIndex) => (
                 <section key={`bilan-${pageIndex}`} className='dossierPage dossierPage--flow dossierPage--bilan dossierTypo' data-section={`bilan-${(pageBlocks[0] && pageBlocks[0].part) || 'mediation'}`}>
                     <div className='dossierColumn'>

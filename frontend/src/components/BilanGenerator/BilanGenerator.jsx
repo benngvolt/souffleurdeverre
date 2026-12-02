@@ -3,6 +3,8 @@ import { Context } from '../../utils/Context';
 import { apiFetch } from '../../utils/api';
 import { formatDateTime } from '../../utils/dossier/dossierExport';
 import BilanEditor from './BilanEditor';
+import NewFormatButtons from '../DossierGenerator/NewFormatButtons';
+import { formatOf } from '../../utils/dossier/pageFormat';
 import ConfirmBox from '../ConfirmBox/ConfirmBox';
 import '../DossierGenerator/DossierGenerator.scss';
 import './BilanGenerator.scss';
@@ -49,13 +51,13 @@ function BilanGenerator() {
     }
 
     // Ouvre l'éditeur : le bilan (s'il existe) et les médiations les plus récentes
-    const openEditor = (bilan) =>
+    const openEditor = (bilan, formatId) =>
         run(bilan ? bilan._id : 'new', async () => {
             const [full, mediations] = await Promise.all([
                 bilan ? apiFetch(`/api/bilans/${bilan._id}`, { auth: true }) : null,
                 apiFetch('/api/mediations', { auth: true }),
             ]);
-            setSession({ bilan: full, mediations: mediations || [], key: `${full ? full._id : 'new'}-${Date.now()}` });
+            setSession({ bilan: full, formatId, mediations: mediations || [], key: `${full ? full._id : 'new'}-${Date.now()}` });
         });
 
     const duplicate = (bilan) =>
@@ -90,9 +92,7 @@ function BilanGenerator() {
                 Vous choisissez les années du bilan (elles s’inscrivent dans son titre). Plusieurs bilans peuvent être enregistrés (par année, par financeur...), puis exportés en PDF.
             </p>
 
-            <button type='button' className='dossierGenerator_startButton' onClick={() => openEditor(null)} disabled={busyId === 'new'}>
-                {busyId === 'new' ? 'CHARGEMENT…' : '+ NOUVEAU BILAN'}
-            </button>
+            {busyId === 'new' ? <p className='dossierGenerator_notice'>CHARGEMENT…</p> : <NewFormatButtons label='NOUVEAU BILAN' onNew={(formatId) => openEditor(null, formatId)} />}
 
             <div className='bilanDrafts'>
                 {error && <p className='bilanDrafts_error' role='alert'>{error}</p>}
@@ -118,7 +118,7 @@ function BilanGenerator() {
                                 <>
                                     <div>
                                         <p className='bilanDrafts_name'>{bilan.name}</p>
-                                        <p className='bilanDrafts_date'>Modifié le {formatDateTime(bilan.updatedAt)}</p>
+                                        <p className='bilanDrafts_date'>{formatOf(bilan.format).label} · modifié le {formatDateTime(bilan.updatedAt)}</p>
                                     </div>
                                     <div className='bilanDrafts_actions'>
                                         <button type='button' onClick={() => openEditor(bilan)} disabled={busyId === bilan._id}>OUVRIR</button>
@@ -146,6 +146,7 @@ function BilanGenerator() {
                 <BilanEditor
                     key={session.key}
                     bilan={session.bilan}
+                    formatId={session.formatId}
                     mediations={session.mediations}
                     logos={logos}
                     onBack={() => {

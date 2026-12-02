@@ -1,0 +1,50 @@
+/* ============================================================
+   Bilan en A4 portrait (210 x 297 mm) : colonne de 20 à 190 mm, titres à 44 mm, dates alignées à droite dans une
+   colonne de 56 mm. Reprend les règles paysage de BilanGenerator.scss (sélecteurs plus précis) ; les blocs mesurés
+   par le Paginator sont dans un conteneur qui porte aussi la classe .formatPortrait.
+============================================================ */
+
+.formatPortrait {
+    .dossierPage--bilan .dossierColumn {
+        margin-left: 20mm;
+        width: 170mm;
+    }
+
+    .bilanTitle,
+    .bilanRubric,
+    .bilanGroup,
+    .bilanFiche,
+    .bilanNote,
+    .bilanEvent,
+    .bilanToc {
+        margin-left: 24mm;
+        width: 146mm;
+    }
+
+    .bilanRow {
+        grid-template-columns: 56mm 1fr;
+    }
+
+    .bilanToc {
+        grid-template-columns: 30mm 1fr;
+    }
+
+    /* Couverture : toute la page, texte centré */
+    .bilanCover {
+        left: 0;
+        width: 210mm;
+        padding: 56mm 24mm 0 24mm;
+
+        &_note {
+            max-width: 120mm;
+        }
+
+        &--compact {
+            padding-top: 46mm;
+        }
+
+        &_logos {
+            bottom: 20mm;
+        }
+    }
+}
