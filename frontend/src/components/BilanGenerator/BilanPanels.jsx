@@ -2,7 +2,7 @@ import { createPortal } from 'react-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faArrowDown, faArrowUp, faPlus, faTrashCan } from '@fortawesome/free-solid-svg-icons';
 import TrixField from '../TrixField/TrixField';
-import { CATEGORIES, categoryLabel, formatYears } from '../../utils/mediations';
+import { formatYears } from '../../utils/mediations';
 import { bilanTitle } from '../../utils/bilan/bilanData';
 
 /* Panneaux de réglage du bilan : couverture, période et fiches retenues, textes complémentaires. */
@@ -45,7 +45,7 @@ export function CoverPanel({ cover, years, firstPage, logos, onChange, onFirstPa
     const toggleLogo = (id) => set({ logos: cover.logos.includes(id) ? cover.logos.filter((current) => current !== id) : [...cover.logos, id] });
 
     return (
-        <PanelShell title='COUVERTURE' label='Édition de la couverture' hint='Les années cochées (bouton « ANNÉES ET FICHES ») s’ajoutent automatiquement au titre. Les logos s’affichent dans l’ordre où vous les cochez.' onClose={onClose}>
+        <PanelShell title='COUVERTURE' label='Édition de la couverture' hint='Les années cochées (bouton « ANNÉES ») s’ajoutent automatiquement au titre. Les logos s’affichent dans l’ordre où vous les cochez.' onClose={onClose}>
             <Field id='bilan-title' label='Titre (les années s’y ajoutent)' value={cover.title} onChange={(title) => set({ title })} />
             <p className='bilanPanel_preview'>Titre affiché : <strong>{bilanTitle(cover.title, years) || '—'}</strong></p>
             <Field id='bilan-subtitle' label='Sous-titre' value={cover.subtitle} onChange={(subtitle) => set({ subtitle })} />
@@ -79,30 +79,21 @@ export function CoverPanel({ cover, years, firstPage, logos, onChange, onFirstPa
 }
 
 /* ----------------------------------
-   Années et fiches retenues
+   Années du bilan
 ---------------------------------- */
 
-export function SelectionPanel({ mediations, availableYears, years, excluded, onYears, onExcluded, onClose }) {
-    const isExcluded = (id) => excluded.includes(id);
-    const toggle = (id) => onExcluded(isExcluded(id) ? excluded.filter((current) => current !== id) : [...excluded, id]);
+export function YearsPanel({ availableYears, years, onYears, onClose }) {
     const toggleYear = (year) => onYears(years.includes(year) ? years.filter((current) => current !== year) : [...years, year].sort((a, b) => a - b));
-
-    const byCategory = [...CATEGORIES, ''].map((category) => ({
-        category,
-        items: mediations
-            .filter((mediation) => (CATEGORIES.includes(mediation.category) ? mediation.category : '') === category)
-            .sort((a, b) => a.workshopName.localeCompare(b.workshopName, 'fr') || (a.workshopInfo || '').localeCompare(b.workshopInfo || '', 'fr')),
-    }));
 
     return (
         <PanelShell
-            title='ANNÉES ET FICHES'
-            label='Années et fiches du bilan'
-            hint='Sont repris les spectacles, lectures, résidences et ateliers ayant au moins une date dans les années cochées ; ces années s’inscrivent dans le titre. Rien n’est coché au départ. Les fiches se modifient dans l’onglet ATELIERS & MÉDIATIONS : le bilan est toujours à jour.'
+            title='ANNÉES'
+            label='Années du bilan'
+            hint='Cochez la ou les années du bilan : tout ce qui a une date dans ces années s’affiche automatiquement (spectacles, lectures, résidences et ateliers ou médiations), et les années s’inscrivent dans le titre.'
             onClose={onClose}
         >
             <p className='dossierPanel_label'>Années{years.length > 0 ? ` : ${formatYears(years)}` : ''}</p>
-            {availableYears.length === 0 && <p className='dossierPanel_hint'>Aucune date n’est encore saisie dans les ateliers et médiations.</p>}
+            {availableYears.length === 0 && <p className='dossierPanel_hint'>Aucune date n’est encore saisie dans les projets ni dans les ateliers et médiations.</p>}
             <ul className='bilanPanel_years'>
                 {availableYears.map((year) => (
                     <li key={year}>
@@ -117,75 +108,7 @@ export function SelectionPanel({ mediations, availableYears, years, excluded, on
                 <button type='button' className='bilanPanel_link' onClick={() => onYears([...availableYears])}>Toutes les années</button>
                 <button type='button' className='bilanPanel_link' onClick={() => onYears([])}>Aucune</button>
             </div>
-            {years.length === 0 && availableYears.length > 0 && (
-                <p className='dossierPanel_hint'>Aucune année cochée : rien n’est repris. Cochez au moins une année.</p>
-            )}
-
-            <p className='dossierPanel_label'>Fiches reprises ({mediations.length - mediations.filter((mediation) => isExcluded(mediation._id)).length}/{mediations.length})</p>
-            <div className='bilanPanel_bulk'>
-                <button type='button' className='bilanPanel_link' onClick={() => onExcluded([])}>Tout cocher</button>
-                <button type='button' className='bilanPanel_link' onClick={() => onExcluded(mediations.map((mediation) => mediation._id))}>Tout décocher</button>
-            </div>
-
-            {mediations.length === 0 && <p className='dossierPanel_hint'>Aucun atelier ni médiation : ajoutez-en dans l’onglet ATELIERS & MÉDIATIONS.</p>}
-            {byCategory
-                .filter(({ items }) => items.length > 0)
-                .map(({ category, items }) => (
-                    <div key={category || 'none'} className='bilanPanel_category'>
-                        <p className='bilanPanel_categoryTitle'>{category ? categoryLabel(category) : 'Sans rubrique'}</p>
-                        {!category && <p className='dossierPanel_hint'>Choisissez leur rubrique dans l’onglet ATELIERS & MÉDIATIONS.</p>}
-                        <ul className='bilanPanel_fiches'>
-                            {items.map((mediation) => (
-                                <li key={mediation._id}>
-                                    <label>
-                                        <input type='checkbox' checked={!isExcluded(mediation._id)} onChange={() => toggle(mediation._id)} />
-                                        <span>
-                                            {mediation.workshopName}
-                                            {mediation.workshopInfo ? <em> — {mediation.workshopInfo}</em> : null}
-                                        </span>
-                                    </label>
-                                </li>
-                            ))}
-                        </ul>
-                    </div>
-                ))}
-        </PanelShell>
-    );
-}
-
-/* ----------------------------------
-   Parties du bilan
----------------------------------- */
-
-const PART_LABELS = [
-    ['summary', 'Sommaire'],
-    ['shows', 'Création / diffusion des spectacles'],
-    ['readings', 'Lectures théâtralisées'],
-    ['residencies', 'Résidences'],
-    ['mediation', 'Médiation et transmission'],
-];
-
-export function PartsPanel({ hiddenParts, onChange, onClose }) {
-    const flip = (value) => (hiddenParts.includes(value) ? hiddenParts.filter((current) => current !== value) : [...hiddenParts, value]);
-
-    return (
-        <PanelShell
-            title='PARTIES DU BILAN'
-            label='Parties du bilan'
-            hint='Les spectacles, lectures et résidences viennent des dates des projets : sont repris tous les projets qui ont des dates dans les années cochées (« ANNÉES ET FICHES »). Les projets à l’état « lecture » forment les lectures théâtralisées.'
-            onClose={onClose}
-        >
-            <p className='dossierPanel_label'>Parties affichées</p>
-            <ul className='bilanPanel_fiches'>
-                {PART_LABELS.map(([part, label]) => (
-                    <li key={part}>
-                        <label>
-                            <input type='checkbox' checked={!hiddenParts.includes(part)} onChange={() => onChange({ hiddenParts: flip(part) })} />
-                            <span>{label}</span>
-                        </label>
-                    </li>
-                ))}
-            </ul>
+            {years.length === 0 && availableYears.length > 0 && <p className='dossierPanel_hint'>Aucune année cochée : rien n’est repris.</p>}
         </PanelShell>
     );
 }

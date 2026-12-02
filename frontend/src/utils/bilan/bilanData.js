@@ -15,7 +15,7 @@ export function defaultCover() {
 }
 
 export function defaultBilan() {
-    return { cover: defaultCover(), years: [], firstPage: 2, hiddenParts: [], excludedMediations: [], notes: [] };
+    return { cover: defaultCover(), years: [], firstPage: 2, notes: [] };
 }
 
 /* Années (civiles) où il y a eu des ateliers, médiations, représentations ou résidences, de la plus ancienne à la plus récente */
@@ -36,8 +36,6 @@ export function toBilanState(bilan) {
         cover: { ...defaults.cover, ...(bilan?.cover || {}), logos: [...(bilan?.cover?.logos || [])] },
         years: [...(bilan?.years || [])],
         firstPage: bilan?.firstPage || defaults.firstPage,
-        hiddenParts: [...(bilan?.hiddenParts || [])],
-        excludedMediations: [...(bilan?.excludedMediations || [])],
         notes: (bilan?.notes || []).map((note) => ({ id: `note-${noteCounter++}`, title: note.title || '', html: note.html || '' })),
     };
 }
@@ -49,8 +47,6 @@ export function toBilanPayload(state, name) {
         cover: { ...state.cover },
         years: [...state.years].sort((a, b) => a - b),
         firstPage: Number(state.firstPage) || 2,
-        hiddenParts: [...state.hiddenParts].sort(),
-        excludedMediations: [...state.excludedMediations].sort(),
         notes: state.notes.map((note) => ({ title: note.title, html: note.html })),
     };
 }
@@ -92,15 +88,13 @@ function inYears(destination, years) {
 
 /* Fiches -> rubriques -> groupes (même nom d'atelier) -> fiches, avec leurs destinations retenues.
    Retourne [{ category, groups: [{ key, name, fiches: [{ mediation, destinations }] }] }] ; les rubriques vides n'y figurent pas. */
-export function buildBilanSections(mediations, { years = [], excluded = [] } = {}) {
+export function buildBilanSections(mediations, { years = [] } = {}) {
     // sans année choisie, rien n'est repris : le bilan se fait année par année
     if (years.length === 0) return [];
 
-    const skipped = new Set(excluded);
     const byCategory = new Map();
 
     (mediations || [])
-        .filter((mediation) => !skipped.has(mediation._id))
         .forEach((mediation) => {
             const all = (mediation.workshopDestinations || []).map(toDestination);
             // Les destinations datées des années choisies, et les destinations sans date (qui partagent celles d'une autre

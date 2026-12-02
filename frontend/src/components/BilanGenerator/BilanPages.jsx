@@ -156,22 +156,21 @@ function summaryBlocks(entries, numbers) {
    qui le suit ; chaque partie commence sur une nouvelle page.
    - eventParts : spectacles, lectures et résidences (voir buildEventParts) ;
    - sections : médiation et transmission (voir buildBilanSections) ;
-   - hiddenParts : parties masquées ; numbers : numéros de page du sommaire (clés « part:… », « rubric:… », « note:… »). */
-export function buildBilanBlocks({ sections, notes, eventParts, hiddenParts = [], numbers = {} }) {
-    const shown = (part) => !hiddenParts.includes(part);
+   - numbers : numéros de page du sommaire (clés « part:… », « rubric:… », « note:… »). Tout s'affiche automatiquement. */
+export function buildBilanBlocks({ sections, notes, eventParts, numbers = {} }) {
     const usedNotes = (notes || []).filter((note) => note.title.trim() || hasText(note.html));
-    const mediation = shown('mediation') ? sections : [];
+    const mediation = sections;
 
     const parts = [
-        shown('shows') && eventParts.shows.length > 0 && { key: 'shows', label: 'Création / diffusion des spectacles' },
-        shown('readings') && eventParts.readings.length > 0 && { key: 'readings', label: 'Lectures théâtralisées' },
-        shown('residencies') && eventParts.residencies.length > 0 && { key: 'residencies', label: 'Résidences' },
+        eventParts.shows.length > 0 && { key: 'shows', label: 'Création / diffusion des spectacles' },
+        eventParts.readings.length > 0 && { key: 'readings', label: 'Lectures théâtralisées' },
+        eventParts.residencies.length > 0 && { key: 'residencies', label: 'Résidences' },
         mediation.length > 0 && { key: 'mediation', label: 'Médiation et transmission' },
     ].filter(Boolean);
 
     const blocks = [];
 
-    if (shown('summary') && parts.length > 0) {
+    if (parts.length > 0) {
         const entries = [];
         parts.forEach((part) => {
             entries.push({ key: `part:${part.key}`, label: part.label });

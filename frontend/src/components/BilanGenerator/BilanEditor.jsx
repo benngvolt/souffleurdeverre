@@ -4,7 +4,7 @@ import { DndContext } from '@dnd-kit/core';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faArrowLeft, faFilePdf, faFloppyDisk, faMinus, faPlus } from '@fortawesome/free-solid-svg-icons';
 import { BilanCover, BilanFlowPages, buildBilanBlocks } from './BilanPages';
-import { CoverPanel, NotesPanel, PartsPanel, SelectionPanel } from './BilanPanels';
+import { CoverPanel, NotesPanel, YearsPanel } from './BilanPanels';
 import { usePageNumbers } from '../MultiDossier/MultiPages';
 import PageOverview from '../DossierGenerator/PageOverview';
 import { NamePrompt } from '../DossierGenerator/DossierEditor';
@@ -76,8 +76,8 @@ function BilanEditor({ bilan, mediations, logos, onBack }) {
     }, [dirty]);
 
     const sections = useMemo(
-        () => buildBilanSections(mediations, { years: state.years, excluded: state.excludedMediations }),
-        [mediations, state.years, state.excludedMediations]
+        () => buildBilanSections(mediations, { years: state.years }),
+        [mediations, state.years]
     );
     const eventParts = useMemo(() => buildEventParts(events, { years: state.years }), [events, state.years]);
 
@@ -90,8 +90,8 @@ function BilanEditor({ bilan, mediations, logos, onBack }) {
     }, [pageNumbers, state.firstPage]);
 
     const blocks = useMemo(
-        () => buildBilanBlocks({ sections, notes: state.notes, eventParts, hiddenParts: state.hiddenParts, numbers }),
-        [sections, state.notes, eventParts, state.hiddenParts, numbers]
+        () => buildBilanBlocks({ sections, notes: state.notes, eventParts, numbers }),
+        [sections, state.notes, eventParts, numbers]
     );
     const yearsInData = useMemo(() => availableYears(mediations, events), [mediations, events]);
     const fullTitle = bilanTitle(state.cover.title, state.years);
@@ -199,11 +199,8 @@ function BilanEditor({ bilan, mediations, logos, onBack }) {
                     <button type='button' className={`dossierEditor_toolbar_button ${panel === 'cover' ? 'dossierEditor_toolbar_button--active' : ''}`} onClick={() => togglePanel('cover')}>
                         COUVERTURE
                     </button>
-                    <button type='button' className={`dossierEditor_toolbar_button ${panel === 'parts' ? 'dossierEditor_toolbar_button--active' : ''}`} onClick={() => togglePanel('parts')}>
-                        PARTIES
-                    </button>
-                    <button type='button' className={`dossierEditor_toolbar_button ${panel === 'selection' ? 'dossierEditor_toolbar_button--active' : ''}`} onClick={() => togglePanel('selection')}>
-                        ANNÉES ET FICHES
+                    <button type='button' className={`dossierEditor_toolbar_button ${panel === 'years' ? 'dossierEditor_toolbar_button--active' : ''}`} onClick={() => togglePanel('years')}>
+                        ANNÉES
                     </button>
                     <button type='button' className={`dossierEditor_toolbar_button ${panel === 'notes' ? 'dossierEditor_toolbar_button--active' : ''}`} onClick={() => togglePanel('notes')}>
                         TEXTES
@@ -240,8 +237,8 @@ function BilanEditor({ bilan, mediations, logos, onBack }) {
             {blocks.length === 0 && (
                 <p className='dossierEditor_warning' role='alert'>
                     {state.years.length === 0
-                        ? 'Aucune année n’est cochée : ouvrez « ANNÉES ET FICHES » et choisissez les années du bilan.'
-                        : 'Rien à afficher pour ces années : vérifiez les années, les fiches et les parties cochées (boutons « ANNÉES ET FICHES » et « PARTIES »).'}
+                        ? 'Aucune année n’est cochée : ouvrez « ANNÉES » et choisissez les années du bilan.'
+                        : 'Rien à afficher pour ces années : aucun spectacle, aucune résidence ni aucun atelier n’a de date dans les années cochées.'}
                 </p>
             )}
 
@@ -268,20 +265,7 @@ function BilanEditor({ bilan, mediations, logos, onBack }) {
                     onClose={() => setPanel(null)}
                 />
             )}
-            {panel === 'parts' && (
-                <PartsPanel hiddenParts={state.hiddenParts} onChange={patch} onClose={() => setPanel(null)} />
-            )}
-            {panel === 'selection' && (
-                <SelectionPanel
-                    mediations={mediations}
-                    availableYears={yearsInData}
-                    years={state.years}
-                    excluded={state.excludedMediations}
-                    onYears={(years) => patch({ years })}
-                    onExcluded={(excludedMediations) => patch({ excludedMediations })}
-                    onClose={() => setPanel(null)}
-                />
-            )}
+            {panel === 'years' && <YearsPanel availableYears={yearsInData} years={state.years} onYears={(years) => patch({ years })} onClose={() => setPanel(null)} />}
             {panel === 'notes' && <NotesPanel notes={state.notes} onChange={(notes) => patch({ notes })} onClose={() => setPanel(null)} />}
 
             {askSaveAs && (

@@ -8,7 +8,6 @@ const LIMITS = {
   short: 200,
   note: 2000,
   logos: 12,
-  excluded: 5000,
   years: 60,
   notes: 20,
   noteTitle: 200,
@@ -46,18 +45,6 @@ function years(value) {
   return [...new Set(content)].sort((a, b) => a - b);
 }
 
-const PARTS = ['summary', 'shows', 'readings', 'residencies', 'mediation'];
-
-// Parties masquées : parmi les parties connues, sans doublon
-function hiddenParts(value) {
-  const content = value === undefined || value === null ? [] : value;
-  if (!Array.isArray(content) || content.length > PARTS.length) fail('Parties masquées : liste invalide.');
-  content.forEach((part) => {
-    if (!PARTS.includes(part)) fail('Parties masquées : partie inconnue.');
-  });
-  return [...new Set(content)];
-}
-
 function validName(value) {
   if (typeof value !== 'string' || !value.trim()) fail('Le nom du brouillon est obligatoire.');
   if (value.trim().length > LIMITS.name) fail(`Le nom du brouillon est limité à ${LIMITS.name} caractères.`);
@@ -84,8 +71,6 @@ function validContent(body) {
     },
     years: years(body.years),
     firstPage,
-    hiddenParts: hiddenParts(body.hiddenParts),
-    excludedMediations: ids(body.excludedMediations, LIMITS.excluded, 'Fiches écartées'),
     notes: notes.map((note, index) => {
       if (!note || typeof note !== 'object' || Array.isArray(note)) fail(`Texte complémentaire ${index + 1} : invalide.`);
       return {
@@ -182,8 +167,6 @@ exports.duplicateBilan = async (req, res) => {
       cover: source.cover,
       years: source.years,
       firstPage: source.firstPage,
-      hiddenParts: source.hiddenParts,
-      excludedMediations: source.excludedMediations,
       notes: source.notes,
     });
     await copy.save();
