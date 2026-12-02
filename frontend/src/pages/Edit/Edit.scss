@@ -266,40 +266,92 @@
                 color: $colorDarkGrey;
             }
 
-            &_category {
-                margin-top: 40px;
+            &_yearTools {
+                display: flex;
+                gap: 18px;
+                margin-top: 26px;
+
+                button {
+                    padding: 0;
+                    border: none;
+                    background: none;
+                    font-family: 'MainFont_light';
+                    font-size: 14px;
+                    font-weight: bold;
+                    text-decoration: underline;
+                    color: $colorDarkGrey;
+
+                    @include hoverable {
+                        cursor: pointer;
+                        color: $colorSix;
+                    }
+                }
+            }
+
+            &_year {
+                margin-top: 18px;
+            }
+
+            &_yearButton {
+                display: flex;
+                align-items: baseline;
+                column-gap: 16px;
+                width: 100%;
+                padding: 0 0 6px 0;
+                border: none;
+                border-bottom: 2px solid $colorDarkGrey;
+                background: none;
+                text-align: left;
+                color: $colorDarkGrey;
+
+                @include hoverable {
+                    cursor: pointer;
+                    color: $colorSix;
+                }
+            }
+
+            &_yearTitle {
+                font-family: 'SpecialFont_regular';
+                font-size: 44px;
+                line-height: 1;
+
+                @media only screen and (max-width: $mobileMaxWidth) {
+                    font-size: 32px;
+                }
+            }
+
+            &_yearCount {
+                font-family: 'MainFont_light';
+                font-size: 15px;
+                color: $colorMediumGrey;
+            }
+
+            &_yearIcon {
+                align-self: center;
+                margin-left: auto;
+                font-size: 18px;
+                transition: transform 0.3s ease;
+
+                &--open {
+                    transform: rotate(180deg);
+                }
+            }
+
+            &_yearBody {
+                padding-bottom: 10px;
             }
 
             &_categoryTitle {
-                margin: 0;
-                padding-bottom: 6px;
-                border-bottom: 2px solid $colorDarkGrey;
+                margin: 26px 0 0 0;
                 font-family: 'MainFont_light';
-                font-size: 22px;
+                font-size: 18px;
                 font-weight: bold;
                 color: $colorDarkGrey;
 
                 span {
                     font-weight: normal;
-                    font-size: 16px;
+                    font-size: 15px;
                     color: $colorMediumGrey;
-                }
-
-                @media only screen and (max-width: $mobileMaxWidth) {
-                    font-size: 18px;
-                }
-            }
-
-            &_yearTitle {
-                margin: 22px 0 0 0;
-                font-family: 'SpecialFont_regular';
-                font-weight: normal;
-                font-size: 34px;
-                line-height: 1;
-                color: $colorDarkGrey;
-
-                @media only screen and (max-width: $mobileMaxWidth) {
-                    font-size: 26px;
                 }
             }
 

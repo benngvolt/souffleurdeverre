@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faPenToSquare, faTrashCan } from '@fortawesome/free-solid-svg-icons';
+import { faChevronDown, faPenToSquare, faTrashCan } from '@fortawesome/free-solid-svg-icons';
 import MediationForm from './MediationForm';
 import ConfirmBox from '../ConfirmBox/ConfirmBox';
 import { apiFetch } from '../../utils/api';
@@ -16,40 +16,50 @@ function details(mediation, year) {
         .join(' · ');
 }
 
-/* Classement : rubrique, puis année (la plus récente d'abord). Une fiche dont les dates s'étendent sur plusieurs années
-   figure sous chacune d'elles ; les fiches sans date sont rangées à part. */
+const compareFiches = (a, b) =>
+    a.workshopName.localeCompare(b.workshopName, 'fr') || (a.workshopInfo || '').localeCompare(b.workshopInfo || '', 'fr');
+
+/* Classement : année (la plus récente d'abord), puis rubrique. Une fiche dont les dates s'étendent sur plusieurs années
+   figure sous chacune d'elles ; les fiches sans date sont rangées à part, en dernier. */
 function classify(mediations) {
-    return [...CATEGORIES, ''].map((category) => {
-        const items = mediations.filter((mediation) => (CATEGORIES.includes(mediation.category) ? mediation.category : '') === category);
-        const byYear = new Map();
+    const byYear = new Map();
 
-        items.forEach((mediation) => {
-            const years = [...new Set((mediation.workshopDestinations || []).flatMap((destination) => yearsOfDates(destination.dates)))];
-            (years.length ? years : [null]).forEach((year) => {
-                if (!byYear.has(year)) byYear.set(year, []);
-                byYear.get(year).push(mediation);
-            });
+    mediations.forEach((mediation) => {
+        const category = CATEGORIES.includes(mediation.category) ? mediation.category : '';
+        const years = [...new Set((mediation.workshopDestinations || []).flatMap((destination) => yearsOfDates(destination.dates)))];
+
+        (years.length ? years : [null]).forEach((year) => {
+            if (!byYear.has(year)) byYear.set(year, new Map());
+            const categories = byYear.get(year);
+            if (!categories.has(category)) categories.set(category, []);
+            categories.get(category).push(mediation);
         });
+    });
 
-        const years = [...byYear.keys()].sort((a, b) => (a === null) - (b === null) || b - a);
-        return {
-            category,
-            count: items.length,
-            years: years.map((year) => ({
+    return [...byYear.keys()]
+        .sort((a, b) => (a === null) - (b === null) || b - a)
+        .map((year) => {
+            const categories = byYear.get(year);
+            return {
                 year,
-                items: byYear.get(year).sort((a, b) => a.workshopName.localeCompare(b.workshopName, 'fr') || (a.workshopInfo || '').localeCompare(b.workshopInfo || '', 'fr')),
-            })),
-        };
-    }).filter((section) => section.count > 0);
+                key: year === null ? 'none' : String(year),
+                count: [...categories.values()].reduce((total, items) => total + items.length, 0),
+                categories: [...CATEGORIES, '']
+                    .filter((category) => categories.has(category))
+                    .map((category) => ({ category, items: categories.get(category).sort(compareFiches) })),
+            };
+        });
 }
 
-/* Onglet « ATELIERS & MÉDIATIONS » du back-office : liste classée par rubrique puis par année, ajout, modification, suppression.
+/* Onglet « ATELIERS & MÉDIATIONS » du back-office : liste classée par année puis par rubrique (années repliables), ajout, modification, suppression.
    Les médiations ne sont pas publiques : elles sont chargées ici, avec l'authentification. */
 function MediationsEditor() {
     const [mediations, setMediations] = useState(null);
     const [errorMessage, setErrorMessage] = useState('');
     const [editing, setEditing] = useState(null); // { mediation: null (ajout) ou médiation } | null
     const [toDelete, setToDelete] = useState(null);
+    // années dépliées : tant qu'on n'a rien changé, seule la plus récente l'est
+    const [openYears, setOpenYears] = useState(null);
 
     const load = useCallback(async () => {
         try {
@@ -80,6 +90,15 @@ function MediationsEditor() {
             setErrorMessage(error.payload?.error || 'La suppression a échoué.');
         }
     }
+
+    const years = classify(mediations || []);
+    const isOpen = (key) => (openYears ? openYears.has(key) : key === (years[0] && years[0].key));
+    const toggleYear = (key) => {
+        const next = new Set(openYears || (years[0] ? [years[0].key] : []));
+        if (next.has(key)) next.delete(key);
+        else next.add(key);
+        setOpenYears(next);
+    };
 
     if (editing) {
         return (
@@ -114,36 +133,65 @@ function MediationsEditor() {
                 <p className='editSection_content_mediations_empty'>Aucun atelier ni médiation pour le moment.</p>
             )}
 
-            {classify(mediations || []).map((section) => (
-                <section key={section.category || 'none'} className='editSection_content_mediations_category'>
-                    <h3 className='editSection_content_mediations_categoryTitle'>
-                        {section.category ? categoryLabel(section.category) : '⚠ Rubrique à choisir'} <span>({section.count})</span>
-                    </h3>
-                    {section.years.map(({ year, items }) => (
-                        <div key={year === null ? 'none' : year}>
-                            <h4 className='editSection_content_mediations_yearTitle'>{year === null ? 'Sans date' : year}</h4>
-                            <ul className='editSection_content_mediations_mediationsList'>
-                                {items.map((mediation) => (
-                                    <li key={mediation._id} className='editSection_content_mediations_mediationsList_item'>
-                                        <div className='editSection_content_mediations_mediationsList_item_info'>
-                                            <p className='editSection_content_mediations_mediationsList_item_name'>{mediation.workshopName}</p>
-                                            <p className='editSection_content_mediations_mediationsList_item_details'>{details(mediation, year)}</p>
-                                        </div>
-                                        <div className='editSection_content_mediations_mediationsList_item_buttons'>
-                                            <button type='button' aria-label={`Modifier : ${mediation.workshopName}`} onClick={() => setEditing({ mediation })}>
-                                                <FontAwesomeIcon icon={faPenToSquare} />
-                                            </button>
-                                            <button type='button' aria-label={`Supprimer : ${mediation.workshopName}`} onClick={() => setToDelete(mediation)}>
-                                                <FontAwesomeIcon icon={faTrashCan} />
-                                            </button>
-                                        </div>
-                                    </li>
+            {years.length > 0 && (
+                <div className='editSection_content_mediations_yearTools'>
+                    <button type='button' onClick={() => setOpenYears(new Set(years.map((section) => section.key)))}>Tout déplier</button>
+                    <button type='button' onClick={() => setOpenYears(new Set())}>Tout replier</button>
+                </div>
+            )}
+
+            {years.map((section) => {
+                const open = isOpen(section.key);
+                const bodyId = `mediations-year-${section.key}`;
+
+                return (
+                    <section key={section.key} className='editSection_content_mediations_year'>
+                        <button
+                            type='button'
+                            className='editSection_content_mediations_yearButton'
+                            aria-expanded={open}
+                            aria-controls={bodyId}
+                            onClick={() => toggleYear(section.key)}
+                        >
+                            <span className='editSection_content_mediations_yearTitle'>{section.year === null ? 'Sans date' : section.year}</span>
+                            <span className='editSection_content_mediations_yearCount'>
+                                {section.count} fiche{section.count > 1 ? 's' : ''}
+                            </span>
+                            <FontAwesomeIcon icon={faChevronDown} className={`editSection_content_mediations_yearIcon ${open ? 'editSection_content_mediations_yearIcon--open' : ''}`} />
+                        </button>
+
+                        {open && (
+                            <div id={bodyId} className='editSection_content_mediations_yearBody'>
+                                {section.categories.map(({ category, items }) => (
+                                    <div key={category || 'none'}>
+                                        <h4 className='editSection_content_mediations_categoryTitle'>
+                                            {category ? categoryLabel(category) : '⚠ Rubrique à choisir'} <span>({items.length})</span>
+                                        </h4>
+                                        <ul className='editSection_content_mediations_mediationsList'>
+                                            {items.map((mediation) => (
+                                                <li key={mediation._id} className='editSection_content_mediations_mediationsList_item'>
+                                                    <div className='editSection_content_mediations_mediationsList_item_info'>
+                                                        <p className='editSection_content_mediations_mediationsList_item_name'>{mediation.workshopName}</p>
+                                                        <p className='editSection_content_mediations_mediationsList_item_details'>{details(mediation, section.year)}</p>
+                                                    </div>
+                                                    <div className='editSection_content_mediations_mediationsList_item_buttons'>
+                                                        <button type='button' aria-label={`Modifier : ${mediation.workshopName}`} onClick={() => setEditing({ mediation })}>
+                                                            <FontAwesomeIcon icon={faPenToSquare} />
+                                                        </button>
+                                                        <button type='button' aria-label={`Supprimer : ${mediation.workshopName}`} onClick={() => setToDelete(mediation)}>
+                                                            <FontAwesomeIcon icon={faTrashCan} />
+                                                        </button>
+                                                    </div>
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    </div>
                                 ))}
-                            </ul>
-                        </div>
-                    ))}
-                </section>
-            ))}
+                            </div>
+                        )}
+                    </section>
+                );
+            })}
 
             <ConfirmBox
                 confirmBoxState={Boolean(toDelete)}
