@@ -135,10 +135,10 @@ export function buildBilanBlocks(sections, notes) {
    Couverture
 ---------------------------------- */
 
-export function BilanCover({ cover, logos }) {
+export function BilanCover({ cover, logos, compact = false }) {
     return (
         <section className='dossierPage dossierPage--cover dossierPage--bilanCover dossierTypo' data-section='cover'>
-            <div className='bilanCover'>
+            <div className={`bilanCover ${compact ? 'bilanCover--compact' : ''}`}>
                 <div className='dossierCover_logoFrame'>
                     <div className='dossierCover_logo' role='img' aria-label='Le Souffleur de Verre' />
                 </div>

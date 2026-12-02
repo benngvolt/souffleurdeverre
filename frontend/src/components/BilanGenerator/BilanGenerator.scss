@@ -331,6 +331,24 @@
         white-space: pre-line;
     }
 
+    // titre long (« DOSSIERS ARTISTIQUES ») : remonté et plus petit, pour laisser leur place aux logos en bas de page
+    &--compact {
+        padding-top: 38mm;
+
+        .bilanCover_title {
+            margin: 11mm 0 4mm 0;
+            font-size: 38pt;
+        }
+
+        .bilanCover_note {
+            margin-top: 6mm;
+        }
+
+        .bilanCover_logos {
+            margin-top: 8mm;
+        }
+    }
+
     &_logos {
         display: flex;
         flex-wrap: wrap;

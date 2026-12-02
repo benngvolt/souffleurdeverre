@@ -1,6 +1,6 @@
 import { apiFetch } from '../api';
 import { DEFAULT_NOTE } from '../bilan/bilanData';
-import { buildInitialState, buildStateFromDraft } from './dossierState';
+import { buildInitialState, buildStateFromDraft, serializeDraft } from './dossierState';
 import { slugify } from './dossierData';
 import { buildContent } from '../../components/DossierGenerator/DossierEditor';
 
@@ -20,7 +20,12 @@ export function toMultiState(multi) {
 
   return {
     cover: { ...defaultMultiCover(), ...((multi && multi.cover) || {}), logos: [...((multi && multi.cover && multi.cover.logos) || [])] },
-    entries: ((multi && multi.entries) || []).map((entry) => ({ project: String(entry.project), draft: entry.draft ? String(entry.draft) : null })),
+    entries: ((multi && multi.entries) || []).map((entry) => ({
+      project: String(entry.project),
+      draft: entry.draft ? String(entry.draft) : null,
+      // dossier modifié dans ce dossier multi-projets (absent : brouillon choisi ou données du projet)
+      custom: entry.custom || null,
+    })),
     overrides: {
       company: company
         ? {
@@ -36,8 +41,16 @@ export function toMultiState(multi) {
   };
 }
 
-/* État de l'éditeur -> corps envoyé à l'API */
-export function toMultiPayload(state, name) {
+/* Dossier modifié d'un projet (état de l'éditeur) -> contenu enregistré, au format d'un brouillon de dossier */
+export function customFromState(projectState) {
+  const { name, ...content } = serializeDraft(projectState, 'dossier');
+  // pas de biographies dans un dossier multi-projets : l'ordre de l'équipe n'a pas lieu d'être enregistré
+  return { ...content, teamOrder: [] };
+}
+
+/* État de l'éditeur -> corps envoyé à l'API. `customs` : { [projet]: dossier modifié } pour les projets modifiés
+   pendant cette session ; les autres gardent le dossier modifié déjà enregistré. */
+export function toMultiPayload(state, name, customs = {}) {
   const overrides = {};
   if (state.overrides.company) overrides.company = state.overrides.company;
   if (state.overrides.contact) overrides.contact = state.overrides.contact.map((item) => ({ title: item.title, html: item.html }));
@@ -45,12 +58,13 @@ export function toMultiPayload(state, name) {
   return {
     name,
     cover: { ...state.cover },
-    entries: state.entries.map((entry) => ({ project: entry.project, draft: entry.draft || null })),
+    entries: state.entries.map((entry) => ({ project: entry.project, draft: entry.draft || null, custom: customs[entry.project] || entry.custom || null })),
     overrides,
   };
 }
 
-export const entryKey = (entry) => `${entry.project}:${entry.draft || ''}`;
+// Origine du dossier affiché d'un projet : à changement, il est rechargé
+export const entrySource = (entry) => `${entry.draft || ''}|${entry.custom ? 'modifié' : ''}`;
 
 /* Dossier d'un projet : état (couverture, infos et distribution, pages, textes modifiés) et contenu dérivé du projet.
    Avec un brouillon : le brouillon, recalé sur le projet actuel ; sans : le dossier construit d'après le projet. */
@@ -68,7 +82,12 @@ export async function loadEntryData(entry, { projects, biographies, logos }) {
   const warnings = [];
   let state = null;
 
-  if (entry.draft) {
+  if (entry.custom) {
+    // dossier modifié dans ce dossier multi-projets : même restauration qu'un brouillon
+    const restored = buildStateFromDraft(entry.custom, project, biographies);
+    state = restored.state;
+    warnings.push(...restored.warnings);
+  } else if (entry.draft) {
     try {
       const draft = await apiFetch(`/api/dossiers/${entry.draft}`, { auth: true });
       const restored = buildStateFromDraft(draft, project, biographies);

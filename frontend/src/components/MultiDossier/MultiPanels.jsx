@@ -35,7 +35,7 @@ export function MultiCoverPanel({ cover, logos, onChange, onClose }) {
 
 /* Projets du dossier, dans l'ordre. Pour chacun : le dossier retenu (celui construit d'après les données actuelles
    du projet, ou l'un de ses brouillons enregistrés dans « UN PROJET »). */
-export function ProjectsPanel({ projects, entries, drafts, onChange, onClose }) {
+export function ProjectsPanel({ projects, entries, drafts, modifiedIds, onChange, onDraft, onResetEdits, onClose }) {
   const byId = new Map(projects.map((project) => [project._id, project]));
   const taken = new Set(entries.map((entry) => entry.project));
   const available = projects.filter((project) => !taken.has(project._id)).sort((a, b) => a.title.localeCompare(b.title, 'fr'));
@@ -47,13 +47,12 @@ export function ProjectsPanel({ projects, entries, drafts, onChange, onClose }) 
     [copy[index], copy[target]] = [copy[target], copy[index]];
     onChange(copy);
   };
-  const setDraft = (index, draft) => onChange(entries.map((entry, i) => (i === index ? { ...entry, draft: draft || null } : entry)));
 
   return (
     <PanelShell
       title='PROJETS'
       label='Projets du dossier'
-      hint='Chaque projet est repris comme dans le générateur « UN PROJET » (sans biographies). Choisissez pour chacun le dossier à reprendre ; pour le modifier, ouvrez-le dans « UN PROJET » et enregistrez-le.'
+      hint='Chaque projet est repris comme dans le générateur « UN PROJET » (sans biographies). Choisissez pour chacun le dossier à reprendre ; vous pouvez ensuite le modifier dans ce dossier multi-projets sans toucher au dossier d’origine.'
       onClose={onClose}
     >
       <p className='dossierPanel_label'>Dans le dossier ({entries.length})</p>
@@ -81,7 +80,7 @@ export function ProjectsPanel({ projects, entries, drafts, onChange, onClose }) 
               <select
                 className='dossierPanel_input'
                 value={entry.draft || ''}
-                onChange={(event) => setDraft(index, event.target.value)}
+                onChange={(event) => onDraft(entry, event.target.value || null)}
                 aria-label={`Dossier retenu pour ${project ? project.title : 'ce projet'}`}
               >
                 <option value=''>Données actuelles du projet</option>
@@ -92,6 +91,12 @@ export function ProjectsPanel({ projects, entries, drafts, onChange, onClose }) 
                 ))}
                 {unknownDraft && <option value={entry.draft}>Brouillon supprimé</option>}
               </select>
+              {modifiedIds.has(entry.project) && (
+                <p className='multiPanel_modified'>
+                  Modifié dans ce dossier.{' '}
+                  <button type='button' onClick={() => onResetEdits(entry)}>Revenir au dossier d’origine</button>
+                </p>
+              )}
             </li>
           );
         })}

@@ -1,17 +1,58 @@
-import { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faArrowDown, faArrowUp, faPenToSquare, faTableCells, faTrashCan } from '@fortawesome/free-solid-svg-icons';
 import { CoverPage, GenericPage, TextPage, PhotosPage, FlowPages, calendarBlocks } from '../DossierGenerator/DossierPages';
+import { AddPageBar, SectionEditBar, SectionLabel } from '../DossierGenerator/DossierEditor';
 import { cleanCalendar } from '../../utils/dossier/dossierOverrides';
 
 /* Pages d'un dossier artistique multi-projets (A4 paysage). Le dossier de chaque projet reprend ses pages habituelles
    (couverture, infos et distribution, descriptions et photos, calendrier de création) sans les biographies, la
-   présentation de la compagnie et la page contact venant une seule fois, à la fin. */
+   présentation de la compagnie et la page contact venant une seule fois, à la fin. Chaque projet se modifie ici
+   comme dans le dossier d'un seul projet. */
 
-const noop = () => {};
+/* Page de la partie « descriptions et photos » avec sa barre d'outils : modifier, déplacer, supprimer */
+function PageFrame({ pid, page, index, count, actions, children }) {
+  const label = page.type === 'text' ? 'Page texte' : 'Page photo';
+
+  return (
+    <div className='dossierFrame'>
+      <div className='dossierFrame_bar'>
+        <span className='dossierFrame_label'>
+          {label} · {index + 1}/{count}
+        </span>
+        <div className='dossierFrame_actions'>
+          <button type='button' className='dossierFrame_edit' onClick={() => actions.edit(pid, 'page', page.id)}>
+            {page.type === 'text' ? (
+              <>
+                <FontAwesomeIcon icon={faPenToSquare} /> MODIFIER
+              </>
+            ) : (
+              <>
+                <FontAwesomeIcon icon={faTableCells} /> DISPOSITION
+              </>
+            )}
+          </button>
+          <button type='button' onClick={() => actions.movePage(pid, page.id, -1)} disabled={index === 0} aria-label='Monter la page'>
+            <FontAwesomeIcon icon={faArrowUp} />
+          </button>
+          <button type='button' onClick={() => actions.movePage(pid, page.id, 1)} disabled={index === count - 1} aria-label='Descendre la page'>
+            <FontAwesomeIcon icon={faArrowDown} />
+          </button>
+          <button type='button' onClick={() => actions.askDelete(pid, page.id)} aria-label='Supprimer la page'>
+            <FontAwesomeIcon icon={faTrashCan} />
+          </button>
+        </div>
+      </div>
+      {children}
+    </div>
+  );
+}
 
 /* Les pages d'un projet, réunies dans un conteneur sans rendu propre : data-multi-start repère sa première page
-   (pour le sommaire), data-multi-section regroupe ses miniatures dans l'aperçu. */
-export function ProjectPages({ pageKey, data }) {
-  const { state, content } = data;
+   (pour le sommaire), data-multi-section regroupe ses miniatures dans l'aperçu.
+   `pid` : identifiant du projet ; `actions` : voir MultiDossierEditor. */
+export function EditableProject({ pid, pageKey, index, data, modified, actions }) {
+  const { project, state, content } = data;
   const overrides = state.overrides || {};
   const coverText = overrides.cover || content.cover;
   const calendarText = overrides.calendar || content.calendarGroups;
@@ -22,15 +63,50 @@ export function ProjectPages({ pageKey, data }) {
 
   return (
     <div className='multiProject' data-multi-start={pageKey} data-multi-section={pageKey}>
-      <CoverPage {...coverText} photo={state.cover} />
-      <GenericPage {...state.generic} />
-      {state.middle.map((page) =>
-        page.type === 'text' ? (
-          <TextPage key={page.id} page={page} />
-        ) : (
-          <PhotosPage key={page.id} page={page} images={content.images} onPanSlot={noop} onChooseSlot={noop} />
-        )
-      )}
+      <div className='multiProject_header'>
+        <SectionLabel number={String(index + 1)} title={project.title} hint={modified ? 'Modifié dans ce dossier multi-projets.' : 'Repris du dossier du projet : modifiable ici, sans toucher au dossier d’origine.'} />
+      </div>
+
+      <SectionEditBar label='Couverture' modified={Boolean(overrides.cover)} onEdit={() => actions.edit(pid, 'cover')} />
+      <CoverPage
+        {...coverText}
+        photo={state.cover}
+        onPan={(position) => actions.update(pid, { type: 'setCover', patch: position })}
+        onChoose={() => actions.pick(pid, { kind: 'cover' })}
+      />
+
+      <div className='dossierFrame'>
+        <div className='dossierFrame_bar'>
+          <span className='dossierFrame_label'>Infos et distribution</span>
+          <div className='dossierFrame_actions'>
+            <button type='button' className='dossierFrame_edit' onClick={() => actions.edit(pid, 'generic')}>
+              <FontAwesomeIcon icon={faPenToSquare} /> MODIFIER
+            </button>
+          </div>
+        </div>
+        <GenericPage {...state.generic} />
+      </div>
+
+      <AddPageBar index={0} onAdd={(position, type) => actions.addPage(pid, position, type)} />
+      {state.middle.map((page, pageIndex) => (
+        <React.Fragment key={page.id}>
+          <PageFrame pid={pid} page={page} index={pageIndex} count={state.middle.length} actions={actions}>
+            {page.type === 'text' ? (
+              <TextPage page={page} />
+            ) : (
+              <PhotosPage
+                page={page}
+                images={content.images}
+                onPanSlot={(pageId, slotIndex, position) => actions.update(pid, { type: 'updateSlot', pageId, slotIndex, patch: position })}
+                onChooseSlot={(pageId, slotIndex) => actions.pick(pid, { kind: 'slot', pageId, slotIndex })}
+              />
+            )}
+          </PageFrame>
+          <AddPageBar index={pageIndex + 1} onAdd={(position, type) => actions.addPage(pid, position, type)} />
+        </React.Fragment>
+      ))}
+
+      <SectionEditBar label='Calendrier de création' modified={Boolean(overrides.calendar)} onEdit={() => actions.edit(pid, 'calendar')} />
       <FlowPages title='Calendrier de création' blocks={calendarBlockList} variant='calendar' />
     </div>
   );

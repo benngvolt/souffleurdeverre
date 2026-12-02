@@ -103,7 +103,7 @@ export function buildContent(project, allLogos) {
    Éléments d'interface (visibles à l'écran seulement)
 ---------------------------------- */
 
-function SectionLabel({ number, title, hint }) {
+export function SectionLabel({ number, title, hint }) {
   return (
     <div className='dossierEditor_section'>
       <p className='dossierEditor_section_title'>
@@ -115,7 +115,7 @@ function SectionLabel({ number, title, hint }) {
 }
 
 /* Barre au-dessus d'une partie automatique (couverture, équipe, compagnie, calendrier, contact) : modifier ses textes */
-function SectionEditBar({ label, modified, onEdit }) {
+export function SectionEditBar({ label, modified, onEdit }) {
   return (
     <div className='dossierFrame'>
       <div className='dossierFrame_bar'>
@@ -131,7 +131,7 @@ function SectionEditBar({ label, modified, onEdit }) {
   );
 }
 
-function AddPageBar({ index, onAdd }) {
+export function AddPageBar({ index, onAdd }) {
   return (
     <div className='dossierEditor_addBar'>
       <span className='dossierEditor_addBar_label'>
