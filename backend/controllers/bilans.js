@@ -10,8 +10,6 @@ const LIMITS = {
   logos: 12,
   excluded: 5000,
   years: 60,
-  projects: 1000,
-  residencyTypes: 30,
   notes: 20,
   noteTitle: 200,
   html: 20000,
@@ -60,13 +58,6 @@ function hiddenParts(value) {
   return [...new Set(content)];
 }
 
-// Types de résidence écartés : textes courts, sans doublon
-function residencyTypes(value) {
-  const content = value === undefined || value === null ? [] : value;
-  if (!Array.isArray(content) || content.length > LIMITS.residencyTypes) fail('Types de résidence écartés : liste invalide.');
-  return [...new Set(content.map((type) => text(type, LIMITS.short, 'Types de résidence écartés')).filter(Boolean))];
-}
-
 function validName(value) {
   if (typeof value !== 'string' || !value.trim()) fail('Le nom du brouillon est obligatoire.');
   if (value.trim().length > LIMITS.name) fail(`Le nom du brouillon est limité à ${LIMITS.name} caractères.`);
@@ -94,8 +85,6 @@ function validContent(body) {
     years: years(body.years),
     firstPage,
     hiddenParts: hiddenParts(body.hiddenParts),
-    excludedProjects: ids(body.excludedProjects, LIMITS.projects, 'Projets écartés'),
-    excludedResidencyTypes: residencyTypes(body.excludedResidencyTypes),
     excludedMediations: ids(body.excludedMediations, LIMITS.excluded, 'Fiches écartées'),
     notes: notes.map((note, index) => {
       if (!note || typeof note !== 'object' || Array.isArray(note)) fail(`Texte complémentaire ${index + 1} : invalide.`);
@@ -194,8 +183,6 @@ exports.duplicateBilan = async (req, res) => {
       years: source.years,
       firstPage: source.firstPage,
       hiddenParts: source.hiddenParts,
-      excludedProjects: source.excludedProjects,
-      excludedResidencyTypes: source.excludedResidencyTypes,
       excludedMediations: source.excludedMediations,
       notes: source.notes,
     });

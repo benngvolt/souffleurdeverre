@@ -37,9 +37,6 @@ const bilanSchema = new mongoose.Schema(
     // parties du bilan masquées : 'summary' (sommaire), 'shows' (création / diffusion des spectacles), 'readings' (lectures
     // théâtralisées), 'residencies' (résidences), 'mediation' (médiation et transmission)
     hiddenParts: { type: [{ type: String, enum: ['summary', 'shows', 'readings', 'residencies', 'mediation'] }], default: [] },
-    // projets écartés des spectacles, lectures et résidences, et types de résidence écartés
-    excludedProjects: { type: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Project' }], default: [] },
-    excludedResidencyTypes: { type: [String], default: [] },
     excludedMediations: { type: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Mediation' }], default: [] },
     notes: { type: [noteSchema], default: [] },
     schemaVersion: { type: Number, default: 1 },
