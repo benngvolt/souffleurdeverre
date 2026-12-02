@@ -2010,3 +2010,50 @@ $dossierMagenta: #ff00ff;
         min-height: 12.2pt;
     }
 }
+
+/* ---------- Envoi d'une photo (sélecteur de photos) ---------- */
+
+.dossierPicker {
+    &_uploadRow {
+        margin-bottom: 14px;
+    }
+
+    &_upload {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 14px;
+        border: 1px solid $colorDarkGrey;
+        border-radius: 0;
+        background: white;
+        font-family: 'MainFont_light';
+        font-size: 14px;
+        font-weight: bold;
+        color: $colorDarkGrey;
+
+        &:disabled {
+            opacity: 0.5;
+        }
+
+        @include hoverable {
+            &:not(:disabled) {
+                cursor: pointer;
+                background: $colorDarkGrey;
+                color: white;
+            }
+        }
+    }
+
+    &_uploadError {
+        margin: 8px 0 0 0;
+        font-size: 13px;
+        font-weight: bold;
+        color: $colorOne;
+    }
+
+    &_subtitle {
+        margin: 16px 0 8px 0;
+        font-size: 14px;
+        font-weight: bold;
+    }
+}

@@ -7,6 +7,7 @@ import {
   htmlToText,
   groupProductionRows,
 } from './dossierData';
+import { isUploadedPhoto } from './dossierUpload';
 
 /* État de l'éditeur de dossier.
 
@@ -431,7 +432,7 @@ export function buildStateFromDraft(draft, project, biographies) {
     const imageUrl = photo && photo.imageUrl ? photo.imageUrl : '';
     const x = photo && Number.isFinite(photo.x) ? photo.x : 50;
     const y = photo && Number.isFinite(photo.y) ? photo.y : 50;
-    if (imageUrl && !projectUrls.has(imageUrl)) {
+    if (imageUrl && !projectUrls.has(imageUrl) && !isUploadedPhoto(imageUrl)) {
       missingPhotos += 1;
       return { imageUrl: '', x: 50, y: 50 };
     }
