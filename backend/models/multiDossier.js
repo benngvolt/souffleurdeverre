@@ -24,6 +24,10 @@ const entrySchema = new mongoose.Schema(
     project: { type: mongoose.Schema.Types.ObjectId, ref: 'Project', required: true },
     // brouillon de dossier de ce projet ; vide : le dossier est construit d'après les données actuelles du projet
     draft: { type: mongoose.Schema.Types.ObjectId, ref: 'Dossier', default: null },
+    // dossier de ce projet modifié dans le dossier multi-projets (même contenu qu'un brouillon de dossier : couverture,
+    // infos et distribution, pages, calendrier). Il remplace alors le brouillon ou les données du projet. Contrôlé à
+    // l'enregistrement par les mêmes règles que les brouillons.
+    custom: { type: mongoose.Schema.Types.Mixed, default: null },
   },
   { _id: false }
 );

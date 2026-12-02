@@ -232,6 +232,7 @@ function validContent(body) {
 // réutilisée par les dossiers multi-projets (textes de la compagnie et du contact)
 exports.validOverrides = validOverrides;
 exports.ValidationError = ValidationError;
+exports.validContent = validContent;
 
 function respondError(res, error, fallback) {
   if (error instanceof ValidationError) return res.status(400).json({ error: error.message });

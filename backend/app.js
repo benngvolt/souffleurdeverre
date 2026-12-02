@@ -43,7 +43,8 @@ app.use('/api/dossiers', express.json({ limit: '2mb' }), dossiersRoutes);
 // idem pour les médiations (descriptions en texte riche)
 app.use('/api/mediations', express.json({ limit: '1mb' }), mediationsRoutes);
 app.use('/api/bilans', express.json({ limit: '1mb' }), bilansRoutes);
-app.use('/api/multidossiers', express.json({ limit: '1mb' }), multiDossiersRoutes);
+// plusieurs dossiers de projets (textes riches) enregistrés ensemble : limite plus haute que pour un dossier simple
+app.use('/api/multidossiers', express.json({ limit: '6mb' }), multiDossiersRoutes);
 
 app.use(express.json());
 

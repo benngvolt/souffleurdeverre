@@ -1,7 +1,7 @@
 const mongoose = require('mongoose');
 const MultiDossier = require('../models/multiDossier');
 // même classe d'erreur que les dossiers simples : leurs contrôles de textes lèvent la même exception
-const { validOverrides, ValidationError } = require('./dossiers');
+const { validOverrides, validContent: validDossierContent, ValidationError } = require('./dossiers');
 
 /* Dossiers artistiques multi-projets : toutes les routes sont réservées à l'administrateur connecté. */
 
@@ -49,7 +49,16 @@ function validContent(body) {
 
     const hasDraft = entry.draft !== undefined && entry.draft !== null && entry.draft !== '';
     if (hasDraft && (typeof entry.draft !== 'string' || !mongoose.isValidObjectId(entry.draft))) fail(`Projet ${index + 1} : brouillon invalide.`);
-    return { project: entry.project, draft: hasDraft ? entry.draft : null };
+    // dossier modifié du projet : mêmes contrôles qu'un brouillon de dossier
+    let custom = null;
+    if (entry.custom !== undefined && entry.custom !== null) {
+      if (typeof entry.custom !== 'object' || Array.isArray(entry.custom)) fail(`Projet ${index + 1} : dossier modifié invalide.`);
+      custom = validDossierContent(entry.custom);
+      if (custom.generic === undefined) delete custom.generic;
+      if (custom.overrides === undefined) delete custom.overrides;
+    }
+
+    return { project: entry.project, draft: hasDraft ? entry.draft : null, custom };
   });
 
   // seuls les textes de la compagnie et du contact se modifient dans un dossier multi-projets
