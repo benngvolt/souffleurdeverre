@@ -160,6 +160,11 @@ export function usePageNumbers(containerRef, signature) {
         const first = part.querySelector('.dossierPage');
         if (first) next[part.dataset.multiStart] = pages.indexOf(first) + 1;
       });
+      // repère placé dans le flux d'un texte réparti sur plusieurs pages (bilan artistique) : page où il se trouve
+      container.querySelectorAll('[data-toc]').forEach((mark) => {
+        const page = mark.closest('.dossierPage');
+        if (page) next[mark.dataset.toc] = pages.indexOf(page) + 1;
+      });
       setNumbers((previous) => (JSON.stringify(previous) === JSON.stringify(next) ? previous : next));
     };
     const schedule = () => {

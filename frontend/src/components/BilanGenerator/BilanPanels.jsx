@@ -156,6 +156,75 @@ export function SelectionPanel({ mediations, availableYears, years, excluded, on
 }
 
 /* ----------------------------------
+   Parties du bilan, projets et types de résidence
+---------------------------------- */
+
+const PART_LABELS = [
+    ['summary', 'Sommaire'],
+    ['shows', 'Création / diffusion des spectacles'],
+    ['readings', 'Lectures théâtralisées'],
+    ['residencies', 'Résidences'],
+    ['mediation', 'Médiation et transmission'],
+];
+
+export function PartsPanel({ projects, hiddenParts, excludedProjects, residencyTypes, excludedResidencyTypes, onChange, onClose }) {
+    const flip = (list, value) => (list.includes(value) ? list.filter((current) => current !== value) : [...list, value]);
+    const sortedProjects = [...projects].sort((a, b) => a.title.localeCompare(b.title, 'fr'));
+
+    return (
+        <PanelShell
+            title='PARTIES ET PROJETS'
+            label='Parties du bilan, projets et résidences'
+            hint='Les spectacles, lectures et résidences sont pris dans les dates des projets (comme le calendrier du site), pour les années cochées dans « ANNÉES ET FICHES ». Les projets à l’état « lecture » forment les lectures théâtralisées.'
+            onClose={onClose}
+        >
+            <p className='dossierPanel_label'>Parties du bilan</p>
+            <ul className='bilanPanel_fiches'>
+                {PART_LABELS.map(([part, label]) => (
+                    <li key={part}>
+                        <label>
+                            <input type='checkbox' checked={!hiddenParts.includes(part)} onChange={() => onChange({ hiddenParts: flip(hiddenParts, part) })} />
+                            <span>{label}</span>
+                        </label>
+                    </li>
+                ))}
+            </ul>
+
+            <p className='dossierPanel_label'>Types de résidence repris</p>
+            <ul className='bilanPanel_fiches'>
+                {residencyTypes.map((type) => (
+                    <li key={type}>
+                        <label>
+                            <input type='checkbox' checked={!excludedResidencyTypes.includes(type)} onChange={() => onChange({ excludedResidencyTypes: flip(excludedResidencyTypes, type) })} />
+                            <span>{type}</span>
+                        </label>
+                    </li>
+                ))}
+            </ul>
+
+            <p className='dossierPanel_label'>Projets repris ({projects.length - projects.filter((project) => excludedProjects.includes(project._id)).length}/{projects.length})</p>
+            <div className='bilanPanel_bulk'>
+                <button type='button' className='bilanPanel_link' onClick={() => onChange({ excludedProjects: [] })}>Tout cocher</button>
+                <button type='button' className='bilanPanel_link' onClick={() => onChange({ excludedProjects: projects.map((project) => project._id) })}>Tout décocher</button>
+            </div>
+            <ul className='bilanPanel_fiches'>
+                {sortedProjects.map((project) => (
+                    <li key={project._id}>
+                        <label>
+                            <input type='checkbox' checked={!excludedProjects.includes(project._id)} onChange={() => onChange({ excludedProjects: flip(excludedProjects, project._id) })} />
+                            <span>
+                                {project.title}
+                                <em> — {project.projectState === '*non visible*' ? 'non publié' : project.projectState}</em>
+                            </span>
+                        </label>
+                    </li>
+                ))}
+            </ul>
+        </PanelShell>
+    );
+}
+
+/* ----------------------------------
    Textes complémentaires (en fin de document)
 ---------------------------------- */
 

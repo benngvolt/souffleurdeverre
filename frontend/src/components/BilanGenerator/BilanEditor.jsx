@@ -1,14 +1,17 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { DndContext } from '@dnd-kit/core';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faArrowLeft, faFilePdf, faFloppyDisk, faMinus, faPlus } from '@fortawesome/free-solid-svg-icons';
 import { BilanCover, BilanFlowPages, buildBilanBlocks } from './BilanPages';
-import { CoverPanel, NotesPanel, SelectionPanel } from './BilanPanels';
+import { CoverPanel, NotesPanel, PartsPanel, SelectionPanel } from './BilanPanels';
+import { usePageNumbers } from '../MultiDossier/MultiPages';
 import PageOverview from '../DossierGenerator/PageOverview';
 import { NamePrompt } from '../DossierGenerator/DossierEditor';
 import ConfirmBox from '../ConfirmBox/ConfirmBox';
 import { availableYears, bilanTitle, buildBilanSections, toBilanPayload, toBilanState } from '../../utils/bilan/bilanData';
+import { buildEventParts } from '../../utils/bilan/bilanEvents';
+import { Context } from '../../utils/Context';
 import { buildPdfFileName, formatDateTime } from '../../utils/dossier/dossierExport';
 import { apiFetch } from '../../utils/api';
 import { PAGE } from '../DossierGenerator/dossierConfig';
@@ -16,7 +19,7 @@ import '../DossierGenerator/DossierGenerator.scss';
 import './BilanGenerator.scss';
 
 const PAGE_WIDTH_PX = (PAGE.widthMm * 96) / 25.4;
-const OVERVIEW_LABELS = { cover: 'COUVERTURE', bilan: 'MÉDIATION ET TRANSMISSION' };
+const OVERVIEW_LABELS = { cover: 'COUVERTURE', bilan: 'PAGES DU BILAN' };
 
 function fitZoom() {
     const width = window.innerWidth || document.documentElement.clientWidth || 1200;
@@ -32,7 +35,11 @@ const defaultName = (date = new Date()) => {
 /* Éditeur de bilan : aperçu des pages à gauche et au centre, réglages (couverture, période et fiches,
    textes complémentaires) dans un panneau à droite, export en PDF par l'impression du navigateur. */
 function BilanEditor({ bilan, mediations, logos, onBack }) {
-    const [state, setState] = useState(() => toBilanState(bilan, availableYears(mediations)));
+    // dates des projets : les mêmes événements que le calendrier du site (représentations, résidences)
+    const { seasonEvents, projects, residencyTypes } = useContext(Context);
+    const events = useMemo(() => seasonEvents || [], [seasonEvents]);
+
+    const [state, setState] = useState(() => toBilanState(bilan, availableYears(mediations, events)));
     const [name, setName] = useState(() => (bilan ? bilan.name : defaultName()));
     const [draftId, setDraftId] = useState(bilan ? bilan._id : null);
     const [zoom, setZoom] = useState(fitZoom);
@@ -64,8 +71,24 @@ function BilanEditor({ bilan, mediations, logos, onBack }) {
         () => buildBilanSections(mediations, { years: state.years, excluded: state.excludedMediations }),
         [mediations, state.years, state.excludedMediations]
     );
-    const blocks = useMemo(() => buildBilanBlocks(sections, state.notes), [sections, state.notes]);
-    const yearsInData = useMemo(() => availableYears(mediations), [mediations]);
+    const eventParts = useMemo(
+        () => buildEventParts(events, { years: state.years, excludedProjects: state.excludedProjects, excludedResidencyTypes: state.excludedResidencyTypes }),
+        [events, state.years, state.excludedProjects, state.excludedResidencyTypes]
+    );
+
+    // Numéros de page du sommaire : lus dans les pages affichées (le texte se répartit après mesure)
+    const pageNumbers = usePageNumbers(pagesRef, null);
+    const numbers = useMemo(() => {
+        const first = Number(state.firstPage) || 2;
+        // la couverture n'est pas numérotée : la page suivante porte le numéro « première page »
+        return Object.fromEntries(Object.entries(pageNumbers).map(([key, physical]) => [key, physical + first - 2]));
+    }, [pageNumbers, state.firstPage]);
+
+    const blocks = useMemo(
+        () => buildBilanBlocks({ sections, notes: state.notes, eventParts, hiddenParts: state.hiddenParts, numbers }),
+        [sections, state.notes, eventParts, state.hiddenParts, numbers]
+    );
+    const yearsInData = useMemo(() => availableYears(mediations, events), [mediations, events]);
     const fullTitle = bilanTitle(state.cover.title, state.years);
     const displayedCover = useMemo(() => ({ ...state.cover, title: fullTitle }), [state.cover, fullTitle]);
     const coverLogos = useMemo(
@@ -73,6 +96,9 @@ function BilanEditor({ bilan, mediations, logos, onBack }) {
         [state.cover.logos, logos]
     );
 
+    const showCount = eventParts.shows.length;
+    const readingCount = eventParts.readings.length;
+    const residencyCount = eventParts.residencies.reduce((total, item) => total + item.rows.length, 0);
     const ficheCount = sections.reduce((total, section) => total + section.groups.reduce((sum, group) => sum + group.fiches.length, 0), 0);
     const destinationCount = sections.reduce(
         (total, section) => total + section.groups.reduce((sum, group) => sum + group.fiches.reduce((inner, fiche) => inner + fiche.destinations.length, 0), 0),
@@ -168,6 +194,9 @@ function BilanEditor({ bilan, mediations, logos, onBack }) {
                     <button type='button' className={`dossierEditor_toolbar_button ${panel === 'cover' ? 'dossierEditor_toolbar_button--active' : ''}`} onClick={() => togglePanel('cover')}>
                         COUVERTURE
                     </button>
+                    <button type='button' className={`dossierEditor_toolbar_button ${panel === 'parts' ? 'dossierEditor_toolbar_button--active' : ''}`} onClick={() => togglePanel('parts')}>
+                        PARTIES ET PROJETS
+                    </button>
                     <button type='button' className={`dossierEditor_toolbar_button ${panel === 'selection' ? 'dossierEditor_toolbar_button--active' : ''}`} onClick={() => togglePanel('selection')}>
                         ANNÉES ET FICHES
                     </button>
@@ -194,7 +223,8 @@ function BilanEditor({ bilan, mediations, logos, onBack }) {
             </header>
 
             <p className='dossierEditor_hint'>
-                {ficheCount} fiche{ficheCount > 1 ? 's' : ''} · {destinationCount} destination{destinationCount > 1 ? 's' : ''}. Le contenu vient de l’onglet ATELIERS & MÉDIATIONS.
+                {showCount} spectacle{showCount > 1 ? 's' : ''} · {readingCount} lecture{readingCount > 1 ? 's' : ''} · {residencyCount} session{residencyCount > 1 ? 's' : ''} de résidence · {ficheCount} fiche{ficheCount > 1 ? 's' : ''} de médiation ({destinationCount} destination{destinationCount > 1 ? 's' : ''}).
+                Les dates viennent des projets, les ateliers de l’onglet ATELIERS & MÉDIATIONS.
                 Pour l’export : destination « Enregistrer au format PDF », marges « Aucune », option « Graphiques d’arrière-plan » cochée.
             </p>
             {withoutCategory && (
@@ -204,7 +234,7 @@ function BilanEditor({ bilan, mediations, logos, onBack }) {
             )}
             {blocks.length === 0 && (
                 <p className='dossierEditor_warning' role='alert'>
-                    Aucune fiche à afficher : vérifiez les années et les fiches cochées (bouton « ANNÉES ET FICHES »).
+                    Rien à afficher : vérifiez les années, les parties et les projets cochés (boutons « ANNÉES ET FICHES » et « PARTIES ET PROJETS »).
                 </p>
             )}
 
@@ -228,6 +258,17 @@ function BilanEditor({ bilan, mediations, logos, onBack }) {
                     logos={logos}
                     onChange={(cover) => patch({ cover })}
                     onFirstPage={(firstPage) => patch({ firstPage })}
+                    onClose={() => setPanel(null)}
+                />
+            )}
+            {panel === 'parts' && (
+                <PartsPanel
+                    projects={projects}
+                    hiddenParts={state.hiddenParts}
+                    excludedProjects={state.excludedProjects}
+                    residencyTypes={residencyTypes}
+                    excludedResidencyTypes={state.excludedResidencyTypes}
+                    onChange={patch}
                     onClose={() => setPanel(null)}
                 />
             )}

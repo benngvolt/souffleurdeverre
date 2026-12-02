@@ -56,6 +56,9 @@ export default function Paginator({ blocks, widthMm, firstCapacityMm, capacityMm
       };
 
       blocks.forEach((block, index) => {
+        // un bloc « breakBefore » (début de partie) commence toujours sur une nouvelle page
+        if (block.breakBefore && currentPage().length > 0) startNewPage();
+
         const { total, text } = metrics[index] || { total: 0, text: 0 };
         const lineHeight = (block.lineHeightPt || 0) * PX_PER_PT;
 

@@ -1,3 +1,4 @@
+import { eventYears } from './bilanEvents';
 import { CATEGORIES, formatYears, mediationYears, normalizeDateEntry, sortDateEntries, yearsOfDates } from '../mediations';
 
 /* Données du bilan artistique : les fiches de l'onglet ATELIERS & MÉDIATIONS sont rangées par rubrique, regroupées par nom
@@ -14,12 +15,12 @@ export function defaultCover() {
 }
 
 export function defaultBilan() {
-    return { cover: defaultCover(), years: [], firstPage: 2, excludedMediations: [], notes: [] };
+    return { cover: defaultCover(), years: [], firstPage: 2, hiddenParts: [], excludedProjects: [], excludedResidencyTypes: [], excludedMediations: [], notes: [] };
 }
 
-/* Années (civiles) où il y a eu des ateliers ou des médiations, de la plus ancienne à la plus récente */
-export function availableYears(mediations) {
-    const years = new Set();
+/* Années (civiles) où il y a eu des ateliers, médiations, représentations ou résidences, de la plus ancienne à la plus récente */
+export function availableYears(mediations, events = []) {
+    const years = new Set(eventYears(events));
     (mediations || []).forEach((mediation) => mediationYears(mediation).forEach((year) => years.add(year)));
     return [...years].sort((a, b) => a - b);
 }
@@ -35,6 +36,9 @@ export function toBilanState(bilan, yearsForNew = []) {
         cover: { ...defaults.cover, ...(bilan?.cover || {}), logos: [...(bilan?.cover?.logos || [])] },
         years: bilan ? [...(bilan.years || [])] : [...yearsForNew],
         firstPage: bilan?.firstPage || defaults.firstPage,
+        hiddenParts: [...(bilan?.hiddenParts || [])],
+        excludedProjects: [...(bilan?.excludedProjects || [])],
+        excludedResidencyTypes: [...(bilan?.excludedResidencyTypes || [])],
         excludedMediations: [...(bilan?.excludedMediations || [])],
         notes: (bilan?.notes || []).map((note) => ({ id: `note-${noteCounter++}`, title: note.title || '', html: note.html || '' })),
     };
@@ -47,6 +51,9 @@ export function toBilanPayload(state, name) {
         cover: { ...state.cover },
         years: [...state.years].sort((a, b) => a - b),
         firstPage: Number(state.firstPage) || 2,
+        hiddenParts: [...state.hiddenParts].sort(),
+        excludedProjects: [...state.excludedProjects].sort(),
+        excludedResidencyTypes: [...state.excludedResidencyTypes].sort(),
         excludedMediations: [...state.excludedMediations].sort(),
         notes: state.notes.map((note) => ({ title: note.title, html: note.html })),
     };
