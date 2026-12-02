@@ -8,6 +8,7 @@ import {
   groupProductionRows,
 } from './dossierData';
 import { isUploadedPhoto } from './dossierUpload';
+import { formatOf } from './pageFormat';
 
 /* État de l'éditeur de dossier.
 
@@ -28,6 +29,9 @@ export const PHOTO_LAYOUTS = {
   'two-columns': { count: 2, label: '2 photos verticales, côte à côte' },
   one: { count: 1, label: '1 photo' },
 };
+// en A4 portrait, la photo « verticale à gauche » devient une photo large en haut, avec deux photos en dessous
+export const layoutLabel = (layout, portrait) =>
+  portrait && layout === 'three-left' ? '3 photos : une large en haut, deux en dessous' : PHOTO_LAYOUTS[layout].label;
 export const DEFAULT_LAYOUT = 'three-bottom';
 export const PHOTOS_PER_PAGE = 3; // nombre de photos par défaut (disposition par défaut)
 
@@ -36,8 +40,6 @@ export function isValidLayout(layout) {
 }
 
 const PX_PER_MM = 96 / 25.4;
-const TEXT_COLUMN_MM = 187;
-const TEXT_PAGE_CAPACITY_MM = 189;
 const TEXT_LINE_HEIGHT_PX = 12.2 * (96 / 72);
 
 let idCounter = 0;
@@ -107,13 +109,13 @@ export function buildGenericDefaults(project) {
    Répartition par défaut du texte sur les pages
 ---------------------------------- */
 
-async function measureHeights(htmlList) {
+async function measureHeights(htmlList, format) {
   if (document.fonts && document.fonts.ready) await document.fonts.ready;
 
   const holder = document.createElement('div');
   holder.lang = 'fr';
-  holder.className = 'dossierMeasure dossierTypo';
-  holder.style.width = `${TEXT_COLUMN_MM}mm`;
+  holder.className = `dossierMeasure dossierTypo ${format.className}`;
+  holder.style.width = `${format.textColumnMm}mm`;
 
   htmlList.forEach((html) => {
     const item = document.createElement('div');
@@ -131,12 +133,13 @@ async function measureHeights(htmlList) {
 
 /* Regroupe des morceaux de texte (HTML) sur des pages, sans couper un morceau, sauf s'il est
    plus haut qu'une page (il est alors découpé par paragraphes). Retourne le HTML de chaque page. */
-export async function packTextPages(itemsHtml) {
+export async function packTextPages(itemsHtml, formatId) {
+  const format = formatOf(formatId);
   const items = itemsHtml.filter((html) => html && html.trim());
   if (!items.length) return [];
 
-  const capacity = TEXT_PAGE_CAPACITY_MM * PX_PER_MM;
-  const itemHeights = await measureHeights(items);
+  const capacity = format.capacityMm * PX_PER_MM;
+  const itemHeights = await measureHeights(items, format);
 
   // 1) un morceau trop haut est découpé en paragraphes
   const units = [];
@@ -149,7 +152,7 @@ export async function packTextPages(itemsHtml) {
   });
 
   // 2) remplissage page par page
-  const heights = await measureHeights(units.map((unit) => unit.html));
+  const heights = await measureHeights(units.map((unit) => unit.html), format);
   const pages = [{ units: [], used: 0 }];
 
   units.forEach((unit, index) => {
@@ -200,7 +203,7 @@ export function coverImageIndex(project) {
 
 /* Partie 3 par défaut : le résumé principal sur la première page, les résumés secondaires à partir de
    la page suivante, puis les photos du spectacle (autres que celle de couverture) par trois. */
-export async function buildInitialState(project, biographies) {
+export async function buildInitialState(project, biographies, formatId) {
   const images = project.images || [];
   const mainIndex = coverImageIndex(project);
   const mainImage = images[mainIndex];
@@ -216,8 +219,8 @@ export async function buildInitialState(project, biographies) {
     return `${heading}${paragraph.paragraphText || ''}`;
   });
 
-  const descriptionPages = await packTextPages([descriptionHtml]);
-  const secondaryPages = await packTextPages(secondaryItems);
+  const descriptionPages = await packTextPages([descriptionHtml], formatId);
+  const secondaryPages = await packTextPages(secondaryItems, formatId);
 
   const middle = [
     ...descriptionPages.map((html, index) =>

@@ -264,7 +264,7 @@ $dossierMagenta: #ff00ff;
 }
 
 /* ============================================================
-   Pages (A4 paysage, dimensions en mm)
+   Pages (A4 paysage par défaut, dimensions en mm ; l'A4 portrait est dans PagePortrait.scss)
 ============================================================ */
 
 .dossierTypo {
@@ -307,8 +307,8 @@ $dossierMagenta: #ff00ff;
 .dossierPage {
     position: relative;
     flex-shrink: 0;
-    width: 297mm;
-    height: 210mm;
+    width: var(--dossierPageW, 297mm);
+    height: var(--dossierPageH, 210mm);
     box-sizing: border-box;
     overflow: hidden;
     background: white;
@@ -562,7 +562,7 @@ $dossierMagenta: #ff00ff;
         left: 114mm;
         top: 0;
         width: 183mm;
-        height: 210mm;
+        height: var(--dossierPageH, 210mm);
     }
 }
 
@@ -901,7 +901,7 @@ $dossierMagenta: #ff00ff;
     }
 
     &_section {
-        width: 297mm;
+        width: var(--dossierPageW, 297mm);
         padding-top: 18px;
         color: white;
 
@@ -937,7 +937,7 @@ $dossierMagenta: #ff00ff;
         align-items: center;
         justify-content: center;
         gap: 10px;
-        width: 297mm;
+        width: var(--dossierPageW, 297mm);
         padding: 6px 0;
         color: #d8d8d8;
         font-size: 13px;
@@ -983,7 +983,7 @@ $dossierMagenta: #ff00ff;
     display: flex;
     flex-direction: column;
     align-items: stretch;
-    width: 297mm;
+    width: var(--dossierPageW, 297mm);
 
     &--over {
         outline: 3px dashed #00ff00;
@@ -1342,8 +1342,8 @@ $dossierMagenta: #ff00ff;
 
     // la page est recopiée à sa taille réelle puis réduite
     &_page {
-        width: 297mm;
-        height: 210mm;
+        width: var(--dossierPageW, 297mm);
+        height: var(--dossierPageH, 210mm);
         transform: scale(0.1497);
         transform-origin: 0 0;
         pointer-events: none;
@@ -2057,3 +2057,5 @@ $dossierMagenta: #ff00ff;
         font-weight: bold;
     }
 }
+
+@import './PagePortrait';

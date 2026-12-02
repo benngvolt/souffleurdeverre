@@ -1,0 +1,266 @@
+/* ============================================================
+   A4 portrait (210 x 297 mm) : positions et tailles propres au format vertical.
+   La classe .formatPortrait est posée sur l'éditeur (et sur les conteneurs de mesure) ; chaque règle reprend
+   la règle paysage correspondante de DossierGenerator.scss et la remplace (sélecteur plus précis).
+   Valeurs de colonnes et de hauteurs utiles : voir utils/dossier/pageFormat.js (à garder identiques).
+============================================================ */
+
+.formatPortrait {
+    --dossierPageW: 210mm;
+    --dossierPageH: 297mm;
+
+    /* ---------- Couverture : le texte en haut, la photo en bas ---------- */
+
+    .dossierCover_panel {
+        right: 0;
+        bottom: auto;
+        width: auto;
+        height: 150mm;
+        padding: 16mm 18mm 0 18mm;
+    }
+
+    .dossierCover_content {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        column-gap: 8mm;
+        align-items: start;
+        text-align: left;
+    }
+
+    .dossierCover_logoFrame,
+    .dossierCover_company,
+    .dossierCover_title,
+    .dossierCover_note {
+        grid-column: 1 / -1;
+    }
+
+    .dossierCover_title {
+        margin: 8mm 0 8mm 0;
+        font-size: 54pt;
+    }
+
+    .dossierCover_note {
+        max-width: 140mm;
+    }
+
+    .dossierCover_credit + .dossierCover_note {
+        margin-top: 4mm;
+    }
+
+    .dossierCover_photo.photoFrame {
+        left: 0;
+        top: 150mm;
+        width: 210mm;
+        height: 147mm;
+    }
+
+    /* ---------- Infos et distribution ---------- */
+
+    .dossierGlowTitle {
+        left: 24mm;
+        top: 12mm;
+        font-size: 60pt;
+    }
+
+    .dossierGeneric_tagline {
+        left: 24mm;
+        top: 38mm;
+        width: 162mm;
+    }
+
+    .dossierCredits {
+        left: 24mm;
+        top: 66mm;
+        width: 162mm;
+        grid-template-columns: 42mm 1fr;
+    }
+
+    /* ---------- Pages de texte, calendrier, sommaire ---------- */
+
+    .dossierPage--text {
+        .dossierTitle,
+        .dossierColumn {
+            margin-left: 24mm;
+        }
+
+        .dossierColumn {
+            width: 162mm;
+        }
+    }
+
+    .dossierPage--calendar {
+        .dossierTitle,
+        .dossierColumn {
+            margin-left: 24mm;
+        }
+
+        .dossierColumn {
+            width: 162mm;
+        }
+    }
+
+    /* ---------- Équipe : trois biographies par page ---------- */
+
+    .dossierPage--team {
+        .dossierTitle {
+            margin-left: 18mm;
+            height: 34mm;
+        }
+
+        .dossierColumn {
+            margin-left: 18mm;
+            width: 174mm;
+        }
+    }
+
+    .dossierTeamRow {
+        grid-template-columns: 42mm 1fr;
+        column-gap: 5mm;
+        padding-bottom: 5mm;
+
+        &_photo {
+            width: 42mm;
+            height: 40mm;
+        }
+    }
+
+    /* ---------- La compagnie ---------- */
+
+    .dossierPage--company .dossierTitle {
+        margin-left: 24mm;
+    }
+
+    .dossierCompany {
+        &_text {
+            margin-left: 24mm;
+            width: 162mm;
+        }
+
+        &_credit {
+            left: 24mm;
+            top: 169mm;
+        }
+
+        &_photos {
+            height: 125mm;
+        }
+    }
+
+    /* ---------- Pages photo : toute la page, sauf une bande blanche pour le crédit ---------- */
+
+    .dossierPhotos {
+        left: 0;
+        bottom: 12mm;
+
+        // 3 photos : une large en haut, deux en dessous
+        &--three-left {
+            grid-template-columns: 1fr 1fr;
+            grid-template-rows: 1fr 1fr;
+
+            .dossierPhotos_item:nth-child(1) {
+                grid-row: auto;
+                grid-column: 1 / -1;
+            }
+        }
+
+        &_credit {
+            left: 24mm;
+            bottom: 4.5mm;
+            writing-mode: horizontal-tb;
+            transform: none;
+        }
+    }
+
+    /* ---------- Contact et crédits ---------- */
+
+    .dossierContact {
+        width: 170mm;
+        margin-left: 20mm;
+        padding-top: 40mm;
+    }
+
+    /* ---------- Aperçu des pages (miniatures) ---------- */
+
+    .dossierThumb_frame {
+        width: 119px;
+        height: 168px;
+        margin: 0 auto;
+    }
+
+    .dossierThumb_page {
+        transform: scale(0.1499);
+    }
+}
+
+/* Schémas des dispositions photo (dans les panneaux, hors de l'éditeur : classe propre) */
+
+.layoutIcon--portrait {
+    flex-direction: column;
+    width: 52px;
+    height: 73px;
+
+    .layoutIcon_margin {
+        display: none;
+    }
+
+    &.layoutIcon--three-left .layoutIcon_grid {
+        grid-template-columns: 1fr 1fr;
+        grid-template-rows: 0.85fr 1fr;
+    }
+
+    &.layoutIcon--three-left .layoutIcon_photo:nth-child(1) {
+        grid-row: auto;
+        grid-column: 1 / -1;
+    }
+}
+
+/* Boutons de création : un par format de page */
+
+.dossierNewFormats {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 0 0 14px 0;
+
+    &_button {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 16px;
+        border: 1px solid $colorDarkGrey;
+        border-radius: 0;
+        background: $colorDarkGrey;
+        color: white;
+        font-family: 'MainFont_light';
+        font-size: 15px;
+        font-weight: bold;
+        text-align: left;
+        cursor: pointer;
+
+        small {
+            display: block;
+            margin-top: 2px;
+            font-size: 12px;
+            font-weight: normal;
+            opacity: 0.85;
+        }
+
+        @include hoverable {
+            background: black;
+        }
+    }
+
+    &_icon {
+        flex-shrink: 0;
+        width: 22px;
+        height: 16px;
+        box-sizing: border-box;
+        border: 2px solid white;
+
+        &--portrait {
+            width: 16px;
+            height: 22px;
+        }
+    }
+}

@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useFormat } from '../../utils/dossier/pageFormat';
 
 const PX_PER_MM = 96 / 25.4;
 const PX_PER_PT = 96 / 72;
@@ -24,6 +25,7 @@ const MIN_LINES_FIRST = 2; // "orpheline" : au moins 2 lignes en bas de page
 
    renderPage(blocksOfPage, pageIndex, pageCount, pageCapacityMm) : rendu d'une page. */
 export default function Paginator({ blocks, widthMm, firstCapacityMm, capacityMm, renderPage }) {
+  const format = useFormat();
   const measureRef = useRef(null);
   const [layout, setLayout] = useState(null);
 
@@ -198,7 +200,7 @@ export default function Paginator({ blocks, widthMm, firstCapacityMm, capacityMm
   return (
     <>
       {createPortal(
-        <div ref={measureRef} lang='fr' className='dossierMeasure dossierTypo' style={{ width: `${widthMm}mm` }} aria-hidden='true'>
+        <div ref={measureRef} lang='fr' className={`dossierMeasure dossierTypo ${format.className}`} style={{ width: `${widthMm}mm` }} aria-hidden='true'>
           {blocks.map((block) => (
             <div key={block.key} className='dossierBlock'>
               {block.node}

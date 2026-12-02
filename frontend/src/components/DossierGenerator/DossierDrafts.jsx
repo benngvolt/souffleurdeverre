@@ -5,6 +5,8 @@ import { faXmark } from '@fortawesome/free-solid-svg-icons';
 import { apiFetch } from '../../utils/api';
 import { formatDateTime } from '../../utils/dossier/dossierExport';
 import ConfirmBox from '../ConfirmBox/ConfirmBox';
+import NewFormatButtons from './NewFormatButtons';
+import { formatOf } from '../../utils/dossier/pageFormat';
 
 /* Liste des brouillons de dossier d'un projet : nouveau dossier, ouvrir, dupliquer, renommer, supprimer. */
 function DossierDrafts({ project, onNew, onOpen, onChangeProject, onClose }) {
@@ -90,9 +92,7 @@ function DossierDrafts({ project, onNew, onOpen, onChangeProject, onClose }) {
           </button>
         </div>
 
-        <button type='button' className='dossierDrafts_new' onClick={onNew}>
-          + NOUVEAU DOSSIER
-        </button>
+        <NewFormatButtons label='NOUVEAU DOSSIER' onNew={onNew} />
 
         {error && <p className='dossierDrafts_error' role='alert'>{error}</p>}
         {drafts === null && <p className='dossierPicker_empty'>Chargement…</p>}
@@ -126,7 +126,7 @@ function DossierDrafts({ project, onNew, onOpen, onChangeProject, onClose }) {
                 <>
                   <div className='dossierDrafts_info'>
                     <p className='dossierDrafts_name'>{draft.name}</p>
-                    <p className='dossierDrafts_date'>Modifié le {formatDateTime(draft.updatedAt)}</p>
+                    <p className='dossierDrafts_date'>{formatOf(draft.format).label} · modifié le {formatDateTime(draft.updatedAt)}</p>
                   </div>
                   <div className='dossierDrafts_actions'>
                     <button type='button' onClick={() => open(draft)} disabled={busyId === draft._id}>OUVRIR</button>

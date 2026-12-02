@@ -7,8 +7,9 @@ import PhotoFrame from './PhotoFrame';
 import companyPhotoLeft from '../../assets/Julien_Rocha_Julien_Bruhat.webp';
 import companyPhotoRight from '../../assets/Cedric_Veschambre_Julien_Bruhat.webp';
 import { sanitizeHtml, escapeHtml, groupTeam } from '../../utils/dossier/dossierData';
+import { useFormat } from '../../utils/dossier/pageFormat';
 
-/* Pages du dossier artistique (A4 paysage).
+/* Pages du dossier artistique (A4 paysage ou portrait : voir utils/dossier/pageFormat.js).
    Les textes viennent des données du projet (ou du site) tant qu'ils ne sont pas modifiés pour le dossier
    (voir dossierOverrides.js) ; la photo de couverture, les pages de la partie 3 et l'ordre des biographies
    sont modifiables directement. */
@@ -30,6 +31,7 @@ function Spacer() {
 /* Page dont le contenu dépasse : détection en direct (rapport hauteur de colonne / hauteur de page,
    donc indépendant du zoom d'affichage). */
 function useOverflowFlag(pageRef, columnRef, capacityMm, dependencies) {
+  const { heightMm } = useFormat();
   const [overflowing, setOverflowing] = useState(false);
 
   useLayoutEffect(() => {
@@ -40,7 +42,7 @@ function useOverflowFlag(pageRef, columnRef, capacityMm, dependencies) {
     const check = () => {
       const pageHeight = page.getBoundingClientRect().height;
       if (!pageHeight) return;
-      const columnMm = (column.getBoundingClientRect().height / pageHeight) * 210;
+      const columnMm = (column.getBoundingClientRect().height / pageHeight) * heightMm;
       setOverflowing(columnMm > capacityMm + 0.5);
     };
 
@@ -51,7 +53,7 @@ function useOverflowFlag(pageRef, columnRef, capacityMm, dependencies) {
 
     return () => observer.disconnect();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [capacityMm, ...dependencies]);
+  }, [capacityMm, heightMm, ...dependencies]);
 
   return overflowing;
 }
@@ -101,13 +103,11 @@ export function CoverPage({ title, credits, notes, photo, onPan, onChoose }) {
    2. Infos et distribution
 ---------------------------------- */
 
-// La distribution s'arrête à 199 mm du haut de la page ; elle commence à 76 mm
-const GENERIC_CREDITS_CAPACITY_MM = 123;
-
 export function GenericPage({ title, tagline, rows }) {
+  const format = useFormat();
   const pageRef = React.useRef(null);
   const creditsRef = React.useRef(null);
-  const overflowing = useOverflowFlag(pageRef, creditsRef, GENERIC_CREDITS_CAPACITY_MM, [rows, title, tagline]);
+  const overflowing = useOverflowFlag(pageRef, creditsRef, format.genericCreditsCapacityMm, [rows, title, tagline]);
 
   return (
     <section
@@ -135,15 +135,13 @@ export function GenericPage({ title, tagline, rows }) {
    3. Pages texte et pages photo (modifiables)
 ---------------------------------- */
 
-const TEXT_PAGE_CAPACITY_MM = 189;
-const TEXT_PAGE_TITLED_CAPACITY_MM = 166;
-
 export function TextPage({ page }) {
+  const format = useFormat();
   const pageRef = React.useRef(null);
   const columnRef = React.useRef(null);
   const title = page.title.trim();
   const align = ['top', 'center', 'bottom'].includes(page.align) ? page.align : 'top';
-  const overflowing = useOverflowFlag(pageRef, columnRef, title ? TEXT_PAGE_TITLED_CAPACITY_MM : TEXT_PAGE_CAPACITY_MM, [page.html, title]);
+  const overflowing = useOverflowFlag(pageRef, columnRef, title ? format.titledCapacityMm : format.capacityMm, [page.html, title]);
 
   return (
     <section
@@ -196,9 +194,6 @@ export function PhotosPage({ page, images, onPanSlot, onChooseSlot }) {
    (avec le portrait et le nom).
 ---------------------------------- */
 
-const TEAM_PAGE_CAPACITY_MM = 189;
-const TEAM_FIRST_PAGE_CAPACITY_MM = 127;
-
 function TeamRow({ member }) {
   const id = `bio:${member._id}`;
   const { setNodeRef: setDropRef, isOver } = useDroppable({ id });
@@ -232,9 +227,10 @@ function TeamRow({ member }) {
 }
 
 function TeamPage({ title, members }) {
+  const format = useFormat();
   const pageRef = React.useRef(null);
   const columnRef = React.useRef(null);
-  const overflowing = useOverflowFlag(pageRef, columnRef, title ? TEAM_FIRST_PAGE_CAPACITY_MM : TEAM_PAGE_CAPACITY_MM, [members, title]);
+  const overflowing = useOverflowFlag(pageRef, columnRef, title ? format.teamFirstCapacityMm : format.teamCapacityMm, [members, title]);
 
   return (
     <section
@@ -255,7 +251,8 @@ function TeamPage({ title, members }) {
 
 /* members : [{ _id, name, role, html, imageUrl }] (déjà modifiés pour ce dossier le cas échéant) */
 export function TeamPages({ title, members }) {
-  const sizes = groupTeam(members.length);
+  const format = useFormat();
+  const sizes = groupTeam(members.length, format.teamFirstCount, format.teamCount);
   let cursor = 0;
 
   return sizes.map((size, pageIndex) => {
@@ -278,22 +275,19 @@ function FlowPage({ title, showTitle, variant, section = 'calendar', children })
   );
 }
 
-const FLOW_SETTINGS = {
-  calendar: { widthMm: 162, capacityMm: 189, titledCapacityMm: 166 },
-  // sommaire d'un dossier multi-projets : même colonne que les pages de texte
-  summary: { widthMm: 187, capacityMm: 189, titledCapacityMm: 166 },
-};
+/* Largeur de la colonne : celle du calendrier, ou (sommaire d'un multi-projets) celle des pages de texte */
+const flowWidthMm = (format, variant) => (variant === 'summary' ? format.textColumnMm : format.calendarWidthMm);
 
 export function FlowPages({ title, blocks, variant = 'calendar', section }) {
-  const settings = FLOW_SETTINGS[variant];
+  const format = useFormat();
   if (!blocks.length) return null;
 
   return (
     <Paginator
       blocks={blocks}
-      widthMm={settings.widthMm}
-      firstCapacityMm={title ? settings.titledCapacityMm : settings.capacityMm}
-      capacityMm={settings.capacityMm}
+      widthMm={flowWidthMm(format, variant)}
+      firstCapacityMm={title ? format.titledCapacityMm : format.capacityMm}
+      capacityMm={format.capacityMm}
       renderPage={(pageBlocks, pageIndex) => (
         <FlowPage key={`${variant}-${title || 'sans-titre'}-${pageIndex}`} title={title} showTitle={Boolean(title) && pageIndex === 0} variant={variant} section={section}>
           {pageBlocks.map((block) => (
@@ -345,13 +339,11 @@ export function calendarBlocks(group, prefix = 'calendar') {
    5. La compagnie (page fixe)
 ---------------------------------- */
 
-// Hauteur disponible pour le texte, du titre jusqu'au crédit photo
-const COMPANY_TEXT_CAPACITY_MM = 76;
-
 export function CompanyPage({ page }) {
+  const format = useFormat();
   const pageRef = React.useRef(null);
   const textRef = React.useRef(null);
-  const overflowing = useOverflowFlag(pageRef, textRef, COMPANY_TEXT_CAPACITY_MM, [page]);
+  const overflowing = useOverflowFlag(pageRef, textRef, format.companyTextCapacityMm, [page]);
 
   return (
     <section
@@ -383,14 +375,12 @@ export function CompanyPage({ page }) {
    6. Infos de la compagnie et logos (page fixe)
 ---------------------------------- */
 
-// Hauteur de la colonne (marge du haut comprise) avant de toucher le bas de la page
-const CONTACT_CAPACITY_MM = 200;
-
 /* items : [{ title, html }], les crédits du site (toujours à jour) ou le texte modifié pour ce dossier */
 export function ContactPage({ items, logos }) {
+  const format = useFormat();
   const pageRef = React.useRef(null);
   const columnRef = React.useRef(null);
-  const overflowing = useOverflowFlag(pageRef, columnRef, CONTACT_CAPACITY_MM, [items, logos]);
+  const overflowing = useOverflowFlag(pageRef, columnRef, format.contactCapacityMm, [items, logos]);
 
   return (
     <section

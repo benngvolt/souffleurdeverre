@@ -44,9 +44,9 @@ function DossierGenerator() {
     }
   }
 
-  function startSession(draft) {
+  function startSession(draft, formatId) {
     setDraftsOpen(false);
-    setSession({ draft, key: `${draft ? draft._id : 'new'}-${Date.now()}` });
+    setSession({ draft, formatId, key: `${draft ? draft._id : 'new'}-${Date.now()}` });
   }
 
   function closeEditor() {
@@ -109,7 +109,7 @@ function DossierGenerator() {
         <DossierDrafts
           key={project._id}
           project={project}
-          onNew={() => startSession(null)}
+          onNew={(formatId) => startSession(null, formatId)}
           onOpen={(draft) => startSession(draft)}
           onChangeProject={() => {
             setDraftsOpen(false);
@@ -126,6 +126,7 @@ function DossierGenerator() {
           biographies={biographies}
           logos={logos}
           draft={session.draft}
+          formatId={session.formatId}
           onBack={closeEditor}
         />
       )}

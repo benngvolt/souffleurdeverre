@@ -1,10 +1,11 @@
 import { createPortal } from 'react-dom';
-import { PHOTO_LAYOUTS } from '../../utils/dossier/dossierState';
+import { PHOTO_LAYOUTS, layoutLabel } from '../../utils/dossier/dossierState';
+import { useFormat } from '../../utils/dossier/pageFormat';
 
-/* Petit schéma d'une disposition : la page (zone blanche à gauche, comme dans le dossier) et les photos. */
-export function LayoutIcon({ layout }) {
+/* Petit schéma d'une disposition : la page (en paysage, zone blanche à gauche comme dans le dossier) et les photos. */
+export function LayoutIcon({ layout, portrait }) {
   return (
-    <span className={`layoutIcon layoutIcon--${layout}`} aria-hidden='true'>
+    <span className={`layoutIcon layoutIcon--${layout} ${portrait ? 'layoutIcon--portrait' : ''}`} aria-hidden='true'>
       <span className='layoutIcon_margin' />
       <span className='layoutIcon_grid'>
         {Array.from({ length: PHOTO_LAYOUTS[layout].count }, (_, index) => (
@@ -23,6 +24,7 @@ const GROUPS = [
 
 /* Panneau de réglage d'une page photo : choix de la disposition par de petits schémas. */
 function PhotoLayoutPanel({ page, pageNumber, onChoose, onClose }) {
+  const { portrait } = useFormat();
   return createPortal(
     <aside className='dossierPanel' aria-label='Disposition de la page photo'>
       <div className='dossierPanel_header'>
@@ -34,7 +36,7 @@ function PhotoLayoutPanel({ page, pageNumber, onChoose, onClose }) {
 
       <p className='dossierPanel_label'>Disposition des photos</p>
       <p className='dossierPanel_hint'>
-        La zone occupée reste la même (même largeur, toute la hauteur). Si vous passez à moins de photos que celles déjà placées,
+        La zone occupée reste la même (toute la page, sauf une marge pour le crédit). Si vous passez à moins de photos que celles déjà placées,
         vous choisirez celles que vous gardez.
       </p>
 
@@ -48,11 +50,11 @@ function PhotoLayoutPanel({ page, pageNumber, onChoose, onClose }) {
                 type='button'
                 className={`layoutPicker_option ${page.layout === layout ? 'layoutPicker_option--current' : ''}`}
                 onClick={() => onChoose(page.id, layout)}
-                aria-label={PHOTO_LAYOUTS[layout].label}
+                aria-label={layoutLabel(layout, portrait)}
                 aria-pressed={page.layout === layout}
-                title={PHOTO_LAYOUTS[layout].label}
+                title={layoutLabel(layout, portrait)}
               >
-                <LayoutIcon layout={layout} />
+                <LayoutIcon layout={layout} portrait={portrait} />
               </button>
             ))}
           </div>

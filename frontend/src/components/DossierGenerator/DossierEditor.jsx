@@ -68,14 +68,12 @@ import {
   cleanCalendar,
   effectiveTeam,
 } from '../../utils/dossier/dossierOverrides';
-import { PAGE } from './dossierConfig';
+import { FormatContext, formatOf, pageWidthPx, usePrintPageSize } from '../../utils/dossier/pageFormat';
 
-const PAGE_WIDTH_PX = (PAGE.widthMm * 96) / 25.4;
-
-function fitZoom() {
+export function fitZoom(format) {
   const width = window.innerWidth || document.documentElement.clientWidth || 1200;
   // l'aperçu à gauche occupe 214 px
-  return Math.min(1, Math.max(0.3, (width - 214 - 48) / PAGE_WIDTH_PX));
+  return Math.min(1, Math.max(0.3, (width - 214 - 48) / pageWidthPx(format)));
 }
 
 /* Contenu dérivé des données du projet (parties qui ne se modifient pas). */
@@ -219,8 +217,11 @@ export function NamePrompt({ initialName, onConfirm, onCancel }) {
    Éditeur
 ---------------------------------- */
 
-function DossierEditor({ project, biographies, logos, draft, onBack }) {
-  const [zoom, setZoom] = useState(fitZoom);
+function DossierEditor({ project, biographies, logos, draft, formatId, onBack }) {
+  // format de page : celui du brouillon ouvert, ou celui choisi pour un nouveau dossier
+  const format = formatOf(draft ? draft.format : formatId);
+  usePrintPageSize(format);
+  const [zoom, setZoom] = useState(() => fitZoom(format));
   const [state, dispatch] = useReducer(dossierReducer, null);
   const [editingId, setEditingId] = useState(null);
   const [picker, setPicker] = useState(null); // { kind: 'cover' } | { kind: 'slot', pageId, slotIndex }
@@ -263,7 +264,7 @@ function DossierEditor({ project, biographies, logos, draft, onBack }) {
       const restored = buildStateFromDraft(draft, project, biographies);
       start(restored.state, restored.warnings);
     } else {
-      buildInitialState(project, biographies).then((initialState) => start(initialState));
+      buildInitialState(project, biographies, format.id).then((initialState) => start(initialState));
     }
 
     return () => {
@@ -297,7 +298,7 @@ function DossierEditor({ project, biographies, logos, draft, onBack }) {
     setSaveStatus(null);
     try {
       const saved = asNew
-        ? await apiFetch('/api/dossiers', { method: 'POST', auth: true, json: { ...content, project: project._id } })
+        ? await apiFetch('/api/dossiers', { method: 'POST', auth: true, json: { ...content, project: project._id, format: format.id } })
         : await apiFetch(`/api/dossiers/${draftId}`, { method: 'PUT', auth: true, json: content });
 
       setDraftId(saved._id);
@@ -342,7 +343,7 @@ function DossierEditor({ project, biographies, logos, draft, onBack }) {
     }
 
     const originalTitle = document.title;
-    document.title = buildPdfFileName(project.title, new Date(), 'A4-RVB');
+    document.title = buildPdfFileName(project.title, new Date(), format.id);
 
     const restore = () => {
       document.title = originalTitle;
@@ -497,7 +498,8 @@ function DossierEditor({ project, biographies, logos, draft, onBack }) {
   const editingIndex = editingPage ? state.middle.indexOf(editingPage) + 1 : null;
 
   return createPortal(
-    <div className={`dossierEditor ${editingPage || editingGeneric || editingSection ? 'dossierEditor--withPanel' : ''}`} lang='fr'>
+    <FormatContext.Provider value={format}>
+    <div className={`dossierEditor ${format.className} ${editingPage || editingGeneric || editingSection ? 'dossierEditor--withPanel' : ''}`} lang='fr'>
       <header className='dossierEditor_toolbar'>
         <button type='button' className='dossierEditor_toolbar_button' onClick={handleBack}>
           <FontAwesomeIcon icon={faArrowLeft} /> DOSSIERS
@@ -782,7 +784,8 @@ function DossierEditor({ project, biographies, logos, draft, onBack }) {
         affirmativeChoice={confirmDelete}
         negativeChoice={() => setPageToDelete(null)}
       />
-    </div>,
+    </div>
+    </FormatContext.Provider>,
     document.body
   );
 }
