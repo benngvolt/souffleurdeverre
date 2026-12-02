@@ -76,7 +76,8 @@ function PageOverview({ pagesRef, scrollRef, ready, dragging, labels = SECTION_L
       const pages = [...container.querySelectorAll('.dossierPage')];
       setItems(
         pages.map((page) => ({
-          section: page.dataset.section || 'fixed',
+          // dossier multi-projets : les pages d'un même projet forment un seul groupe
+          section: (page.closest('[data-multi-section]') || { dataset: {} }).dataset.multiSection || page.dataset.section || 'fixed',
           pageId: page.dataset.pageId || null,
           html: page.outerHTML,
         }))

@@ -269,9 +269,9 @@ export function TeamPages({ title, members }) {
    Calendrier de création (répartition automatique)
 ---------------------------------- */
 
-function FlowPage({ title, showTitle, variant, children }) {
+function FlowPage({ title, showTitle, variant, section = 'calendar', children }) {
   return (
-    <section className={`dossierPage dossierPage--flow dossierPage--${variant} dossierTypo`} data-section='calendar'>
+    <section className={`dossierPage dossierPage--flow dossierPage--${variant} dossierTypo`} data-section={section}>
       {showTitle && <h2 className='dossierTitle'>{title}</h2>}
       <div className='dossierColumn'>{children}</div>
     </section>
@@ -280,9 +280,11 @@ function FlowPage({ title, showTitle, variant, children }) {
 
 const FLOW_SETTINGS = {
   calendar: { widthMm: 162, capacityMm: 189, titledCapacityMm: 166 },
+  // sommaire d'un dossier multi-projets : même colonne que les pages de texte
+  summary: { widthMm: 187, capacityMm: 189, titledCapacityMm: 166 },
 };
 
-export function FlowPages({ title, blocks, variant = 'calendar' }) {
+export function FlowPages({ title, blocks, variant = 'calendar', section }) {
   const settings = FLOW_SETTINGS[variant];
   if (!blocks.length) return null;
 
@@ -293,7 +295,7 @@ export function FlowPages({ title, blocks, variant = 'calendar' }) {
       firstCapacityMm={title ? settings.titledCapacityMm : settings.capacityMm}
       capacityMm={settings.capacityMm}
       renderPage={(pageBlocks, pageIndex) => (
-        <FlowPage key={`${variant}-${title || 'sans-titre'}-${pageIndex}`} title={title} showTitle={Boolean(title) && pageIndex === 0} variant={variant}>
+        <FlowPage key={`${variant}-${title || 'sans-titre'}-${pageIndex}`} title={title} showTitle={Boolean(title) && pageIndex === 0} variant={variant} section={section}>
           {pageBlocks.map((block) => (
             <div key={block.key} className='dossierBlock'>
               {block.node}

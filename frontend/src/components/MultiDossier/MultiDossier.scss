@@ -1,0 +1,210 @@
+@import '../../utils/mixins';
+
+/* ============================================================
+   Dossier artistique multi-projets
+============================================================ */
+
+// Conteneurs de pages sans rendu propre : les pages restent des éléments de la colonne d'aperçu
+.multiProject,
+.multiSummary,
+.multiEnd,
+.multiEnd > div {
+    display: contents;
+}
+
+// Numérotation : toutes les pages comptent, couvertures comprises (le sommaire renvoie à ces numéros)
+.multiPages .dossierPage--cover {
+    counter-increment: dossierPage;
+}
+
+// Dossier de lecture seule : pas de bouton « changer la photo »
+.multiPages .photoFrame_choose {
+    display: none;
+}
+
+// Sommaire : même colonne que les pages de texte
+.dossierPage--summary {
+    .dossierTitle {
+        margin-left: 97mm;
+    }
+
+    .dossierColumn {
+        margin-left: 97mm;
+        width: 187mm;
+    }
+}
+
+.dossierSummary {
+    display: grid;
+    grid-template-columns: 1fr 22mm;
+    column-gap: 4mm;
+    align-items: baseline;
+    padding-bottom: 5mm;
+
+    &_title {
+        font-family: 'SpecialFont_regular';
+        font-size: 19pt;
+        line-height: 1.05;
+        text-transform: uppercase;
+        overflow-wrap: anywhere;
+    }
+
+    &_subtitle {
+        margin-top: 0.6mm;
+        font-style: italic;
+        font-size: 9pt;
+        line-height: 11pt;
+    }
+
+    &_page {
+        text-align: right;
+        font-weight: bold;
+        font-size: 12pt;
+    }
+}
+
+// Impression : pas de page blanche à la fin
+@media print {
+    .dossierEditor_pages .multiLast .dossierPage {
+        break-after: auto;
+        page-break-after: auto;
+    }
+}
+
+/* ---------- Panneaux ---------- */
+
+.multiPanel {
+    &_entries {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    &_entry {
+        margin-bottom: 12px;
+        padding: 10px;
+        border: 1px solid $colorDarkGrey;
+    }
+
+    &_entryHeader {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        margin-bottom: 8px;
+
+        button {
+            width: 30px;
+            height: 30px;
+            padding: 0;
+            border: none;
+            background: none;
+            color: $colorDarkGrey;
+
+            &:disabled {
+                opacity: 0.3;
+            }
+
+            @include hoverable {
+                &:not(:disabled) {
+                    cursor: pointer;
+                    color: $colorSix;
+                }
+            }
+        }
+    }
+
+    &_entryTitle {
+        margin-right: auto;
+        font-size: 15px;
+        font-weight: bold;
+        overflow-wrap: anywhere;
+    }
+
+    &_available {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+
+        button {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            width: 100%;
+            padding: 7px 4px;
+            border: none;
+            background: none;
+            text-align: left;
+            font-family: 'MainFont_light';
+            font-size: 14px;
+            color: $colorDarkGrey;
+
+            em {
+                color: $colorMediumGrey;
+            }
+
+            @include hoverable {
+                cursor: pointer;
+                background: $colorLightGrey;
+            }
+        }
+    }
+}
+
+/* ---------- Choix du type de dossier ---------- */
+
+.dossierModes {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 20px;
+    max-width: 820px;
+    margin: 0 0 30px 0;
+
+    &_card {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 10px;
+        padding: 26px 24px;
+        border: 2px solid $colorDarkGrey;
+        border-radius: 0;
+        background: none;
+        text-align: left;
+        font-family: 'MainFont_light';
+        color: $colorDarkGrey;
+
+        @include hoverable {
+            cursor: pointer;
+            background: $colorDarkGrey;
+            color: $colorLightGrey;
+        }
+    }
+
+    &_title {
+        font-family: 'SpecialFont_regular';
+        font-size: 38px;
+        line-height: 1;
+    }
+
+    &_text {
+        font-size: 16px;
+        line-height: 1.35;
+    }
+}
+
+.dossierModeBack {
+    display: block;
+    margin: 0 0 12px 0;
+    padding: 0;
+    border: none;
+    background: none;
+    font-family: 'MainFont_light';
+    font-size: 15px;
+    font-weight: bold;
+    text-decoration: underline;
+    color: $colorDarkGrey;
+
+    @include hoverable {
+        cursor: pointer;
+        color: $colorSix;
+    }
+}

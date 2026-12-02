@@ -79,7 +79,7 @@ function fitZoom() {
 }
 
 /* Contenu dérivé des données du projet (parties qui ne se modifient pas). */
-function buildContent(project, allLogos) {
+export function buildContent(project, allLogos) {
   const artists = project.artistsList || [];
   const images = project.images || [];
 

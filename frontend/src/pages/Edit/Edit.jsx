@@ -295,7 +295,7 @@ function Edit() {
                                 className={activeSection === 'dossier' ? 'editSection_sidebar_item editSection_sidebar_item--active' : 'editSection_sidebar_item'}
                                 onClick={() => setActiveSection('dossier')}
                             >
-                                GÉNÉRATEUR DE DOSSIER
+                                GÉNÉRATEUR DE DOSSIER ARTISTIQUE
                             </button>
                             <button
                                 type='button'

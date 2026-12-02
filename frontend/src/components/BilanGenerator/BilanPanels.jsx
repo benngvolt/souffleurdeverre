@@ -7,7 +7,7 @@ import { bilanTitle } from '../../utils/bilan/bilanData';
 
 /* Panneaux de réglage du bilan : couverture, période et fiches retenues, textes complémentaires. */
 
-function PanelShell({ title, label, hint, onClose, children }) {
+export function PanelShell({ title, label, hint, onClose, children }) {
     return createPortal(
         <aside className='dossierPanel dossierPanel--simple' aria-label={label}>
             <div className='dossierPanel_header'>
@@ -23,7 +23,7 @@ function PanelShell({ title, label, hint, onClose, children }) {
     );
 }
 
-function Field({ id, label, value, onChange, max = 200, multiline = false, type = 'text', ...props }) {
+export function Field({ id, label, value, onChange, max = 200, multiline = false, type = 'text', ...props }) {
     return (
         <>
             <label className='dossierPanel_label' htmlFor={id}>{label}</label>
