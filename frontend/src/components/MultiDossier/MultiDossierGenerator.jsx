@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { apiFetch } from '../../utils/api';
 import { formatDateTime } from '../../utils/dossier/dossierExport';
 import MultiDossierEditor from './MultiDossierEditor';
+import NewFormatButtons from '../DossierGenerator/NewFormatButtons';
+import { formatOf } from '../../utils/dossier/pageFormat';
 import ConfirmBox from '../ConfirmBox/ConfirmBox';
 import '../DossierGenerator/DossierGenerator.scss';
 import '../BilanGenerator/BilanGenerator.scss';
@@ -46,10 +48,10 @@ function MultiDossierGenerator() {
     }
   }
 
-  const openEditor = (item) =>
+  const openEditor = (item, formatId) =>
     run(item ? item._id : 'new', async () => {
       const full = item ? await apiFetch(`/api/multidossiers/${item._id}`, { auth: true }) : null;
-      setSession({ multi: full, key: `${full ? full._id : 'new'}-${Date.now()}` });
+      setSession({ multi: full, formatId, key: `${full ? full._id : 'new'}-${Date.now()}` });
     });
 
   const duplicate = (item) =>
@@ -82,9 +84,7 @@ function MultiDossierGenerator() {
         des dossiers enregistrés dans « UN PROJET ».
       </p>
 
-      <button type='button' className='dossierGenerator_startButton' onClick={() => openEditor(null)} disabled={busyId === 'new'}>
-        {busyId === 'new' ? 'CHARGEMENT…' : '+ NOUVEAU DOSSIER MULTI-PROJETS'}
-      </button>
+      {busyId === 'new' ? <p className='dossierGenerator_notice'>CHARGEMENT…</p> : <NewFormatButtons label='NOUVEAU DOSSIER MULTI-PROJETS' onNew={(formatId) => openEditor(null, formatId)} />}
 
       <div className='bilanDrafts'>
         {error && <p className='bilanDrafts_error' role='alert'>{error}</p>}
@@ -111,7 +111,7 @@ function MultiDossierGenerator() {
                   <div>
                     <p className='bilanDrafts_name'>{item.name}</p>
                     <p className='bilanDrafts_date'>
-                      {item.entries} projet{item.entries > 1 ? 's' : ''} · modifié le {formatDateTime(item.updatedAt)}
+                      {formatOf(item.format).label} · {item.entries} projet{item.entries > 1 ? 's' : ''} · modifié le {formatDateTime(item.updatedAt)}
                     </p>
                   </div>
                   <div className='bilanDrafts_actions'>
@@ -140,6 +140,7 @@ function MultiDossierGenerator() {
         <MultiDossierEditor
           key={session.key}
           multi={session.multi}
+          formatId={session.formatId}
           onBack={() => {
             setSession(null);
             load();

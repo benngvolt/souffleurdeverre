@@ -47,4 +47,16 @@
             bottom: 20mm;
         }
     }
+
+    /* Sommaire d'un dossier multi-projets : même colonne que les pages de texte (portrait) */
+    .dossierPage--summary {
+        .dossierTitle,
+        .dossierColumn {
+            margin-left: 24mm;
+        }
+
+        .dossierColumn {
+            width: 162mm;
+        }
+    }
 }

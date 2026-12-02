@@ -22,18 +22,11 @@ import { defaultCompany, liveContact } from '../../utils/dossier/dossierOverride
 import { buildPdfFileName, formatDateTime, optimizeImagesForPdf } from '../../utils/dossier/dossierExport';
 import { buildGenericDefaults, dossierReducer, newPhotoPage, newTextPage, planLayoutChange } from '../../utils/dossier/dossierState';
 import { customFromState, entrySource, loadEntryData, toMultiPayload, toMultiState } from '../../utils/dossier/multiDossier';
-import { PAGE } from '../DossierGenerator/dossierConfig';
+import { FormatContext, formatOf, usePrintPageSize } from '../../utils/dossier/pageFormat';
+import { fitZoom } from '../DossierGenerator/DossierEditor';
 import '../DossierGenerator/DossierGenerator.scss';
 import '../BilanGenerator/BilanGenerator.scss';
 import './MultiDossier.scss';
-
-const PAGE_WIDTH_PX = (PAGE.widthMm * 96) / 25.4;
-
-function fitZoom() {
-  const width = window.innerWidth || document.documentElement.clientWidth || 1200;
-  // l'aperçu à gauche occupe 214 px
-  return Math.min(1, Math.max(0.3, (width - 214 - 48) / PAGE_WIDTH_PX));
-}
 
 const defaultName = (date = new Date()) => {
   const pad = (value) => String(value).padStart(2, '0');
@@ -44,13 +37,16 @@ const BASE_LABELS = { cover: 'COUVERTURE', summary: 'SOMMAIRE', company: 'LA COM
 
 /* Éditeur de dossier multi-projets : aperçu des pages à gauche et au centre, réglages (couverture, projets, compagnie,
    contact) dans un panneau à droite, export en PDF par l'impression du navigateur. */
-function MultiDossierEditor({ multi, onBack }) {
+function MultiDossierEditor({ multi, formatId, onBack }) {
+  // format de page : celui du dossier ouvert, ou celui choisi pour un nouveau dossier
+  const format = formatOf(multi ? multi.format : formatId);
+  usePrintPageSize(format);
   const { projects, biographies, logos, contactDetails } = useContext(Context);
 
   const [state, setState] = useState(() => toMultiState(multi));
   const [name, setName] = useState(() => (multi ? multi.name : defaultName()));
   const [draftId, setDraftId] = useState(multi ? multi._id : null);
-  const [zoom, setZoom] = useState(fitZoom);
+  const [zoom, setZoom] = useState(() => fitZoom(format));
   const [panel, setPanel] = useState(null); // 'cover' | 'projects' | 'company' | 'contact' | null
   const [saving, setSaving] = useState(false);
   const [saveStatus, setSaveStatus] = useState(null);
@@ -123,7 +119,7 @@ function MultiDossierEditor({ multi, onBack }) {
       queue.current = queue.current.then(async () => {
         let loadedEntry;
         try {
-          loadedEntry = await loadEntryData(entry, { projects, biographies, logos });
+          loadedEntry = await loadEntryData(entry, { projects, biographies, logos, formatId: format.id });
         } catch (error) {
           console.error(error);
           loadedEntry = { failed: true };
@@ -212,7 +208,7 @@ function MultiDossierEditor({ multi, onBack }) {
     setSaveStatus(null);
     try {
       const saved = asNew
-        ? await apiFetch('/api/multidossiers', { method: 'POST', auth: true, json: payload })
+        ? await apiFetch('/api/multidossiers', { method: 'POST', auth: true, json: { ...payload, format: format.id } })
         : await apiFetch(`/api/multidossiers/${draftId}`, { method: 'PUT', auth: true, json: payload });
 
       setDraftId(saved._id);
@@ -353,7 +349,7 @@ function MultiDossierEditor({ multi, onBack }) {
     }
 
     const originalTitle = document.title;
-    document.title = buildPdfFileName(state.cover.title || name || 'DOSSIERS', new Date(), 'A4-RVB');
+    document.title = buildPdfFileName(state.cover.title || name || 'DOSSIERS', new Date(), format.id);
 
     const restore = () => {
       document.title = originalTitle;
@@ -391,7 +387,8 @@ function MultiDossierEditor({ multi, onBack }) {
   }
 
   return createPortal(
-    <div className={`dossierEditor ${panel || editing ? 'dossierEditor--withPanel' : ''}`} lang='fr'>
+    <FormatContext.Provider value={format}>
+    <div className={`dossierEditor ${format.className} ${panel || editing ? 'dossierEditor--withPanel' : ''}`} lang='fr'>
       <header className='dossierEditor_toolbar'>
         <button type='button' className='dossierEditor_toolbar_button' onClick={handleBack}>
           <FontAwesomeIcon icon={faArrowLeft} /> DOSSIERS
@@ -489,7 +486,8 @@ function MultiDossierEditor({ multi, onBack }) {
         <ProjectsPanel
           projects={projects}
           entries={state.entries}
-          drafts={allDrafts}
+          // seuls les dossiers du même format se combinent dans ce dossier
+          drafts={allDrafts.filter((draft) => formatOf(draft.format).id === format.id)}
           modifiedIds={modifiedIds}
           onChange={(next) => patch({ entries: next })}
           onDraft={chooseDraft}
@@ -609,7 +607,8 @@ function MultiDossierEditor({ multi, onBack }) {
         affirmativeChoice={onBack}
         negativeChoice={() => setAskLeave(false)}
       />
-    </div>,
+    </div>
+    </FormatContext.Provider>,
     document.body
   );
 }

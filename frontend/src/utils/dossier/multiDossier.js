@@ -68,7 +68,7 @@ export const entrySource = (entry) => `${entry.draft || ''}|${entry.custom ? 'mo
 
 /* Dossier d'un projet : état (couverture, infos et distribution, pages, textes modifiés) et contenu dérivé du projet.
    Avec un brouillon : le brouillon, recalé sur le projet actuel ; sans : le dossier construit d'après le projet. */
-export async function loadEntryData(entry, { projects, biographies, logos }) {
+export async function loadEntryData(entry, { projects, biographies, logos, formatId }) {
   const base = projects.find((project) => project._id === entry.project);
   if (!base) return { missing: true };
 
@@ -98,7 +98,7 @@ export async function loadEntryData(entry, { projects, biographies, logos }) {
     }
   }
 
-  if (!state) state = await buildInitialState(project, biographies);
+  if (!state) state = await buildInitialState(project, biographies, formatId);
 
   return { project, state, content: buildContent(project, logos), warnings };
 }
