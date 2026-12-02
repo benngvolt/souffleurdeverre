@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { PAGE_FORMATS, DEFAULT_PAGE_FORMAT } = require('../config/pageFormat');
 
 /* Dossier artistique MULTI-PROJETS (générateur de dossier artistique du back-office).
 
@@ -59,6 +60,8 @@ const overridesSchema = new mongoose.Schema(
 const multiDossierSchema = new mongoose.Schema(
   {
     name: { type: String, required: true, trim: true, maxlength: 120 },
+    // A4 paysage ('A4-RVB') ou portrait ('A4-RVB-V') : choisi à la création, ne change plus ensuite
+    format: { type: String, enum: PAGE_FORMATS, default: DEFAULT_PAGE_FORMAT },
     cover: { type: coverSchema, default: () => ({}) },
     entries: { type: [entrySchema], default: [] },
     overrides: { type: overridesSchema, default: undefined },

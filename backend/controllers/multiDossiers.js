@@ -1,5 +1,6 @@
 const mongoose = require('mongoose');
 const MultiDossier = require('../models/multiDossier');
+const { requestedFormat } = require('../config/pageFormat');
 // même classe d'erreur que les dossiers simples : leurs contrôles de textes lèvent la même exception
 const { validOverrides, validContent: validDossierContent, ValidationError } = require('./dossiers');
 
@@ -91,7 +92,7 @@ const notFound = (res) => res.status(404).json({ error: 'Dossier introuvable.' }
 /* ----- liste (sans le contenu) ----- */
 exports.listMultiDossiers = async (req, res) => {
   try {
-    const items = await MultiDossier.find().select('name createdAt updatedAt entries').sort({ updatedAt: -1 }).lean();
+    const items = await MultiDossier.find().select('name format createdAt updatedAt entries').sort({ updatedAt: -1 }).lean();
     return res.status(200).json(items.map((item) => ({ ...item, entries: (item.entries || []).length })));
   } catch (error) {
     return respondError(res, error, 'Erreur lors de la récupération des dossiers.');
@@ -114,7 +115,9 @@ exports.getMultiDossier = async (req, res) => {
 exports.createMultiDossier = async (req, res) => {
   try {
     const body = req.body || {};
-    const item = new MultiDossier({ name: validName(body.name), ...validContent(body) });
+    const format = requestedFormat(body.format);
+    if (!format) fail('Format de page invalide.');
+    const item = new MultiDossier({ name: validName(body.name), format, ...validContent(body) });
     await item.save();
     return res.status(201).json(item.toObject());
   } catch (error) {
@@ -161,7 +164,7 @@ exports.duplicateMultiDossier = async (req, res) => {
     const requested = req.body && req.body.name;
     const name = requested === undefined ? `${source.name} (copie)`.slice(0, LIMITS.name) : validName(requested);
 
-    const copy = new MultiDossier({ name, cover: source.cover, entries: source.entries, overrides: source.overrides });
+    const copy = new MultiDossier({ name, format: source.format, cover: source.cover, entries: source.entries, overrides: source.overrides });
     await copy.save();
     return res.status(201).json(copy.toObject());
   } catch (error) {

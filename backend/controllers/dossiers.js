@@ -2,6 +2,7 @@ const mongoose = require('mongoose');
 const sharp = require('sharp');
 const Dossier = require('../models/dossier');
 const { bucket } = require('../config/storage');
+const { requestedFormat } = require('../config/pageFormat');
 
 /* Brouillons de dossier artistique : toutes les routes sont réservées à l'administrateur connecté
    (jamais exposées publiquement). */
@@ -330,7 +331,10 @@ exports.createDossier = async (req, res) => {
     const name = validName(body.name);
     const content = validContent(body);
 
-    const dossier = new Dossier({ project: body.project, name, format: 'A4-RVB', ...content });
+    const format = requestedFormat(body.format);
+    if (!format) fail('Format de page invalide.');
+
+    const dossier = new Dossier({ project: body.project, name, format, ...content });
     await dossier.save();
     return res.status(201).json(dossier.toObject());
   } catch (error) {

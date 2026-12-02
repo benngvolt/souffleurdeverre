@@ -1,5 +1,6 @@
 const mongoose = require('mongoose');
 const Bilan = require('../models/bilan');
+const { requestedFormat } = require('../config/pageFormat');
 
 /* Brouillons de bilan artistique : toutes les routes sont réservées à l'administrateur connecté. */
 
@@ -92,7 +93,7 @@ const notFound = (res) => res.status(404).json({ error: 'Bilan introuvable.' });
 /* ----- liste des bilans (sans leur contenu) ----- */
 exports.listBilans = async (req, res) => {
   try {
-    const bilans = await Bilan.find().select('name createdAt updatedAt').sort({ updatedAt: -1 }).lean();
+    const bilans = await Bilan.find().select('name format createdAt updatedAt').sort({ updatedAt: -1 }).lean();
     return res.status(200).json(bilans);
   } catch (error) {
     return respondError(res, error, 'Erreur lors de la récupération des bilans.');
@@ -115,7 +116,9 @@ exports.getBilan = async (req, res) => {
 exports.createBilan = async (req, res) => {
   try {
     const body = req.body || {};
-    const bilan = new Bilan({ name: validName(body.name), ...validContent(body) });
+    const format = requestedFormat(body.format);
+    if (!format) fail('Format de page invalide.');
+    const bilan = new Bilan({ name: validName(body.name), format, ...validContent(body) });
     await bilan.save();
     return res.status(201).json(bilan.toObject());
   } catch (error) {
@@ -164,6 +167,7 @@ exports.duplicateBilan = async (req, res) => {
 
     const copy = new Bilan({
       name,
+      format: source.format,
       cover: source.cover,
       years: source.years,
       firstPage: source.firstPage,

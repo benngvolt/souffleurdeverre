@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { PAGE_FORMATS, DEFAULT_PAGE_FORMAT } = require('../config/pageFormat');
 
 /* Brouillon de dossier artistique (générateur de dossier du back-office).
 
@@ -115,7 +116,7 @@ const dossierSchema = new mongoose.Schema(
   {
     project: { type: mongoose.Schema.Types.ObjectId, ref: 'Project', required: true, index: true },
     name: { type: String, required: true, trim: true, maxlength: 120 },
-    format: { type: String, enum: ['A4-RVB'], default: 'A4-RVB' },
+    format: { type: String, enum: PAGE_FORMATS, default: DEFAULT_PAGE_FORMAT },
     cover: { type: photoSchema, default: () => ({}) },
     generic: { type: genericSchema, default: undefined },
     overrides: { type: overridesSchema, default: undefined },
