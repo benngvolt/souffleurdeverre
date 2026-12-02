@@ -51,15 +51,15 @@ function classify(mediations) {
         });
 }
 
-/* Onglet « ATELIERS & MÉDIATIONS » du back-office : liste classée par année puis par rubrique (années repliables), ajout, modification, suppression.
+/* Onglet « ATELIERS & MÉDIATIONS » du back-office : liste classée par année puis par rubrique (années repliées au départ), ajout, modification, suppression.
    Les médiations ne sont pas publiques : elles sont chargées ici, avec l'authentification. */
 function MediationsEditor() {
     const [mediations, setMediations] = useState(null);
     const [errorMessage, setErrorMessage] = useState('');
     const [editing, setEditing] = useState(null); // { mediation: null (ajout) ou médiation } | null
     const [toDelete, setToDelete] = useState(null);
-    // années dépliées : tant qu'on n'a rien changé, seule la plus récente l'est
-    const [openYears, setOpenYears] = useState(null);
+    // années dépliées (clés) : toutes repliées au départ
+    const [openYears, setOpenYears] = useState(() => new Set());
 
     const load = useCallback(async () => {
         try {
@@ -92,9 +92,9 @@ function MediationsEditor() {
     }
 
     const years = classify(mediations || []);
-    const isOpen = (key) => (openYears ? openYears.has(key) : key === (years[0] && years[0].key));
+    const isOpen = (key) => openYears.has(key);
     const toggleYear = (key) => {
-        const next = new Set(openYears || (years[0] ? [years[0].key] : []));
+        const next = new Set(openYears);
         if (next.has(key)) next.delete(key);
         else next.add(key);
         setOpenYears(next);
@@ -131,13 +131,6 @@ function MediationsEditor() {
             {mediations === null && !errorMessage && <p className='editSection_content_mediations_empty'>Chargement…</p>}
             {mediations && mediations.length === 0 && (
                 <p className='editSection_content_mediations_empty'>Aucun atelier ni médiation pour le moment.</p>
-            )}
-
-            {years.length > 0 && (
-                <div className='editSection_content_mediations_yearTools'>
-                    <button type='button' onClick={() => setOpenYears(new Set(years.map((section) => section.key)))}>Tout déplier</button>
-                    <button type='button' onClick={() => setOpenYears(new Set())}>Tout replier</button>
-                </div>
             )}
 
             {years.map((section) => {
