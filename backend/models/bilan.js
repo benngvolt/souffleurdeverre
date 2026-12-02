@@ -34,6 +34,12 @@ const bilanSchema = new mongoose.Schema(
     years: { type: [Number], default: [] },
     // numéro de la première page après la couverture (le bilan peut faire suite à d'autres parties)
     firstPage: { type: Number, default: 2, min: 1, max: 999 },
+    // parties du bilan masquées : 'summary' (sommaire), 'shows' (création / diffusion des spectacles), 'readings' (lectures
+    // théâtralisées), 'residencies' (résidences), 'mediation' (médiation et transmission)
+    hiddenParts: { type: [{ type: String, enum: ['summary', 'shows', 'readings', 'residencies', 'mediation'] }], default: [] },
+    // projets écartés des spectacles, lectures et résidences, et types de résidence écartés
+    excludedProjects: { type: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Project' }], default: [] },
+    excludedResidencyTypes: { type: [String], default: [] },
     excludedMediations: { type: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Mediation' }], default: [] },
     notes: { type: [noteSchema], default: [] },
     schemaVersion: { type: Number, default: 1 },
