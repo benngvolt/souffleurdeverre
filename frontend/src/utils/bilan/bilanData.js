@@ -15,7 +15,7 @@ export function defaultCover() {
 }
 
 export function defaultBilan() {
-    return { cover: defaultCover(), years: [], firstPage: 2, hiddenParts: [], excludedProjects: [], excludedResidencyTypes: [], excludedMediations: [], notes: [] };
+    return { cover: defaultCover(), years: [], firstPage: 2, hiddenParts: [], excludedMediations: [], notes: [] };
 }
 
 /* Années (civiles) où il y a eu des ateliers, médiations, représentations ou résidences, de la plus ancienne à la plus récente */
@@ -29,16 +29,14 @@ export function availableYears(mediations, events = []) {
 export const bilanTitle = (title, years) => [String(title || '').trim(), formatYears(years)].filter(Boolean).join(' ');
 
 /* Brouillon de l'API -> état de l'éditeur (les champs absents des anciens brouillons reçoivent leur valeur par défaut).
-   Un nouveau bilan reprend par défaut toutes les années où il y a des ateliers ou des médiations. */
-export function toBilanState(bilan, yearsForNew = []) {
+   Aucune année n'est cochée dans un nouveau bilan : c'est à vous de choisir. */
+export function toBilanState(bilan) {
     const defaults = defaultBilan();
     return {
         cover: { ...defaults.cover, ...(bilan?.cover || {}), logos: [...(bilan?.cover?.logos || [])] },
-        years: bilan ? [...(bilan.years || [])] : [...yearsForNew],
+        years: [...(bilan?.years || [])],
         firstPage: bilan?.firstPage || defaults.firstPage,
         hiddenParts: [...(bilan?.hiddenParts || [])],
-        excludedProjects: [...(bilan?.excludedProjects || [])],
-        excludedResidencyTypes: [...(bilan?.excludedResidencyTypes || [])],
         excludedMediations: [...(bilan?.excludedMediations || [])],
         notes: (bilan?.notes || []).map((note) => ({ id: `note-${noteCounter++}`, title: note.title || '', html: note.html || '' })),
     };
@@ -52,8 +50,6 @@ export function toBilanPayload(state, name) {
         years: [...state.years].sort((a, b) => a - b),
         firstPage: Number(state.firstPage) || 2,
         hiddenParts: [...state.hiddenParts].sort(),
-        excludedProjects: [...state.excludedProjects].sort(),
-        excludedResidencyTypes: [...state.excludedResidencyTypes].sort(),
         excludedMediations: [...state.excludedMediations].sort(),
         notes: state.notes.map((note) => ({ title: note.title, html: note.html })),
     };
@@ -97,6 +93,9 @@ function inYears(destination, years) {
 /* Fiches -> rubriques -> groupes (même nom d'atelier) -> fiches, avec leurs destinations retenues.
    Retourne [{ category, groups: [{ key, name, fiches: [{ mediation, destinations }] }] }] ; les rubriques vides n'y figurent pas. */
 export function buildBilanSections(mediations, { years = [], excluded = [] } = {}) {
+    // sans année choisie, rien n'est repris : le bilan se fait année par année
+    if (years.length === 0) return [];
+
     const skipped = new Set(excluded);
     const byCategory = new Map();
 
@@ -104,14 +103,14 @@ export function buildBilanSections(mediations, { years = [], excluded = [] } = {
         .filter((mediation) => !skipped.has(mediation._id))
         .forEach((mediation) => {
             const all = (mediation.workshopDestinations || []).map(toDestination);
-            // Avec des années choisies : les destinations datées de ces années, et les destinations sans date (qui partagent
-            // celles d'une autre destination de la fiche) tant que la fiche en a au moins une. Sans année : tout.
+            // Les destinations datées des années choisies, et les destinations sans date (qui partagent celles d'une autre
+            // destination de la fiche) tant que la fiche en a au moins une.
             const matching = all.filter((destination) => destination.dates.length > 0 && inYears(destination, years));
-            const kept = years.length === 0 ? all : matching.length > 0 ? [...matching, ...all.filter((destination) => destination.dates.length === 0)] : [];
+            const kept = matching.length > 0 ? [...matching, ...all.filter((destination) => destination.dates.length === 0)] : [];
             const destinations = kept.sort((a, b) => firstDay(a).localeCompare(firstDay(b)));
 
-            // avec des années choisies, une fiche sans destination dans ces années n'a pas lieu d'apparaître
-            if (years.length > 0 && destinations.length === 0) return;
+            // une fiche sans destination dans les années choisies n'a pas lieu d'apparaître
+            if (destinations.length === 0) return;
 
             const category = CATEGORIES.includes(mediation.category) ? mediation.category : '';
             const key = normalizeName(mediation.workshopName);

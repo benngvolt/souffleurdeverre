@@ -249,9 +249,10 @@ export function buildBilanBlocks({ sections, notes, eventParts, hiddenParts = []
     }
 
     usedNotes.forEach((note, index) => {
-        blocks.push(spacer(`note-space-${index}`));
+        blocks.push({ ...spacer(`note-space-${index}`), part: 'notes' });
         blocks.push({
             key: `note-${index}`,
+            part: 'notes',
             tocKey: `note:${index}`,
             node: (
                 <div className='bilanNote'>
@@ -260,6 +261,13 @@ export function buildBilanBlocks({ sections, notes, eventParts, hiddenParts = []
                 </div>
             ),
         });
+    });
+
+    // chaque bloc connaît sa partie : l'aperçu des pages la nomme
+    let current = 'summary';
+    blocks.forEach((block) => {
+        if (block.tocKey && block.tocKey.startsWith('part:')) current = block.tocKey.slice(5);
+        if (!block.part) block.part = current;
     });
 
     return blocks;
@@ -306,7 +314,7 @@ export function BilanFlowPages({ blocks }) {
             firstCapacityMm={BILAN_FLOW.capacityMm}
             capacityMm={BILAN_FLOW.capacityMm}
             renderPage={(pageBlocks, pageIndex) => (
-                <section key={`bilan-${pageIndex}`} className='dossierPage dossierPage--flow dossierPage--bilan dossierTypo' data-section='bilan'>
+                <section key={`bilan-${pageIndex}`} className='dossierPage dossierPage--flow dossierPage--bilan dossierTypo' data-section={`bilan-${(pageBlocks[0] && pageBlocks[0].part) || 'mediation'}`}>
                     <div className='dossierColumn'>
                         {pageBlocks.map((block) => (
                             <div key={block.key} className='dossierBlock' data-toc={block.tocKey}>

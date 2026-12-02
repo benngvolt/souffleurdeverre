@@ -2,7 +2,7 @@ import { createPortal } from 'react-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faArrowDown, faArrowUp, faPlus, faTrashCan } from '@fortawesome/free-solid-svg-icons';
 import TrixField from '../TrixField/TrixField';
-import { CATEGORIES, categoryLabel, formatYears, mediationYears } from '../../utils/mediations';
+import { CATEGORIES, categoryLabel, formatYears } from '../../utils/mediations';
 import { bilanTitle } from '../../utils/bilan/bilanData';
 
 /* Panneaux de réglage du bilan : couverture, période et fiches retenues, textes complémentaires. */
@@ -86,7 +86,6 @@ export function SelectionPanel({ mediations, availableYears, years, excluded, on
     const isExcluded = (id) => excluded.includes(id);
     const toggle = (id) => onExcluded(isExcluded(id) ? excluded.filter((current) => current !== id) : [...excluded, id]);
     const toggleYear = (year) => onYears(years.includes(year) ? years.filter((current) => current !== year) : [...years, year].sort((a, b) => a - b));
-    const countFor = (year) => mediations.filter((mediation) => mediationYears(mediation).includes(year)).length;
 
     const byCategory = [...CATEGORIES, ''].map((category) => ({
         category,
@@ -99,7 +98,7 @@ export function SelectionPanel({ mediations, availableYears, years, excluded, on
         <PanelShell
             title='ANNÉES ET FICHES'
             label='Années et fiches du bilan'
-            hint='Seules les destinations ayant au moins une date dans les années cochées sont reprises, et ces années s’inscrivent dans le titre. Les fiches se modifient dans l’onglet ATELIERS & MÉDIATIONS : le bilan est toujours à jour.'
+            hint='Sont repris les spectacles, lectures, résidences et ateliers ayant au moins une date dans les années cochées ; ces années s’inscrivent dans le titre. Rien n’est coché au départ. Les fiches se modifient dans l’onglet ATELIERS & MÉDIATIONS : le bilan est toujours à jour.'
             onClose={onClose}
         >
             <p className='dossierPanel_label'>Années{years.length > 0 ? ` : ${formatYears(years)}` : ''}</p>
@@ -110,7 +109,6 @@ export function SelectionPanel({ mediations, availableYears, years, excluded, on
                         <label>
                             <input type='checkbox' checked={years.includes(year)} onChange={() => toggleYear(year)} />
                             <span>{year}</span>
-                            <em>{countFor(year)} fiche{countFor(year) > 1 ? 's' : ''}</em>
                         </label>
                     </li>
                 ))}
@@ -120,7 +118,7 @@ export function SelectionPanel({ mediations, availableYears, years, excluded, on
                 <button type='button' className='bilanPanel_link' onClick={() => onYears([])}>Aucune</button>
             </div>
             {years.length === 0 && availableYears.length > 0 && (
-                <p className='dossierPanel_hint'>Aucune année cochée : toutes les années sont reprises, et le titre n’en mentionne aucune.</p>
+                <p className='dossierPanel_hint'>Aucune année cochée : rien n’est repris. Cochez au moins une année.</p>
             )}
 
             <p className='dossierPanel_label'>Fiches reprises ({mediations.length - mediations.filter((mediation) => isExcluded(mediation._id)).length}/{mediations.length})</p>
@@ -156,7 +154,7 @@ export function SelectionPanel({ mediations, availableYears, years, excluded, on
 }
 
 /* ----------------------------------
-   Parties du bilan, projets et types de résidence
+   Parties du bilan
 ---------------------------------- */
 
 const PART_LABELS = [
@@ -167,55 +165,23 @@ const PART_LABELS = [
     ['mediation', 'Médiation et transmission'],
 ];
 
-export function PartsPanel({ projects, hiddenParts, excludedProjects, residencyTypes, excludedResidencyTypes, onChange, onClose }) {
-    const flip = (list, value) => (list.includes(value) ? list.filter((current) => current !== value) : [...list, value]);
-    const sortedProjects = [...projects].sort((a, b) => a.title.localeCompare(b.title, 'fr'));
+export function PartsPanel({ hiddenParts, onChange, onClose }) {
+    const flip = (value) => (hiddenParts.includes(value) ? hiddenParts.filter((current) => current !== value) : [...hiddenParts, value]);
 
     return (
         <PanelShell
-            title='PARTIES ET PROJETS'
-            label='Parties du bilan, projets et résidences'
-            hint='Les spectacles, lectures et résidences sont pris dans les dates des projets (comme le calendrier du site), pour les années cochées dans « ANNÉES ET FICHES ». Les projets à l’état « lecture » forment les lectures théâtralisées.'
+            title='PARTIES DU BILAN'
+            label='Parties du bilan'
+            hint='Les spectacles, lectures et résidences viennent des dates des projets : sont repris tous les projets qui ont des dates dans les années cochées (« ANNÉES ET FICHES »). Les projets à l’état « lecture » forment les lectures théâtralisées.'
             onClose={onClose}
         >
-            <p className='dossierPanel_label'>Parties du bilan</p>
+            <p className='dossierPanel_label'>Parties affichées</p>
             <ul className='bilanPanel_fiches'>
                 {PART_LABELS.map(([part, label]) => (
                     <li key={part}>
                         <label>
-                            <input type='checkbox' checked={!hiddenParts.includes(part)} onChange={() => onChange({ hiddenParts: flip(hiddenParts, part) })} />
+                            <input type='checkbox' checked={!hiddenParts.includes(part)} onChange={() => onChange({ hiddenParts: flip(part) })} />
                             <span>{label}</span>
-                        </label>
-                    </li>
-                ))}
-            </ul>
-
-            <p className='dossierPanel_label'>Types de résidence repris</p>
-            <ul className='bilanPanel_fiches'>
-                {residencyTypes.map((type) => (
-                    <li key={type}>
-                        <label>
-                            <input type='checkbox' checked={!excludedResidencyTypes.includes(type)} onChange={() => onChange({ excludedResidencyTypes: flip(excludedResidencyTypes, type) })} />
-                            <span>{type}</span>
-                        </label>
-                    </li>
-                ))}
-            </ul>
-
-            <p className='dossierPanel_label'>Projets repris ({projects.length - projects.filter((project) => excludedProjects.includes(project._id)).length}/{projects.length})</p>
-            <div className='bilanPanel_bulk'>
-                <button type='button' className='bilanPanel_link' onClick={() => onChange({ excludedProjects: [] })}>Tout cocher</button>
-                <button type='button' className='bilanPanel_link' onClick={() => onChange({ excludedProjects: projects.map((project) => project._id) })}>Tout décocher</button>
-            </div>
-            <ul className='bilanPanel_fiches'>
-                {sortedProjects.map((project) => (
-                    <li key={project._id}>
-                        <label>
-                            <input type='checkbox' checked={!excludedProjects.includes(project._id)} onChange={() => onChange({ excludedProjects: flip(excludedProjects, project._id) })} />
-                            <span>
-                                {project.title}
-                                <em> — {project.projectState === '*non visible*' ? 'non publié' : project.projectState}</em>
-                            </span>
                         </label>
                     </li>
                 ))}

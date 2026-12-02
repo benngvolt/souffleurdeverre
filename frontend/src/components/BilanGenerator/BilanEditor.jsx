@@ -19,7 +19,15 @@ import '../DossierGenerator/DossierGenerator.scss';
 import './BilanGenerator.scss';
 
 const PAGE_WIDTH_PX = (PAGE.widthMm * 96) / 25.4;
-const OVERVIEW_LABELS = { cover: 'COUVERTURE', bilan: 'PAGES DU BILAN' };
+const OVERVIEW_LABELS = {
+    cover: 'COUVERTURE',
+    'bilan-summary': 'SOMMAIRE',
+    'bilan-shows': 'CRÉATION / DIFFUSION',
+    'bilan-readings': 'LECTURES THÉÂTRALISÉES',
+    'bilan-residencies': 'RÉSIDENCES',
+    'bilan-mediation': 'MÉDIATION ET TRANSMISSION',
+    'bilan-notes': 'TEXTES COMPLÉMENTAIRES',
+};
 
 function fitZoom() {
     const width = window.innerWidth || document.documentElement.clientWidth || 1200;
@@ -36,10 +44,10 @@ const defaultName = (date = new Date()) => {
    textes complémentaires) dans un panneau à droite, export en PDF par l'impression du navigateur. */
 function BilanEditor({ bilan, mediations, logos, onBack }) {
     // dates des projets : les mêmes événements que le calendrier du site (représentations, résidences)
-    const { seasonEvents, projects, residencyTypes } = useContext(Context);
+    const { seasonEvents } = useContext(Context);
     const events = useMemo(() => seasonEvents || [], [seasonEvents]);
 
-    const [state, setState] = useState(() => toBilanState(bilan, availableYears(mediations, events)));
+    const [state, setState] = useState(() => toBilanState(bilan));
     const [name, setName] = useState(() => (bilan ? bilan.name : defaultName()));
     const [draftId, setDraftId] = useState(bilan ? bilan._id : null);
     const [zoom, setZoom] = useState(fitZoom);
@@ -71,10 +79,7 @@ function BilanEditor({ bilan, mediations, logos, onBack }) {
         () => buildBilanSections(mediations, { years: state.years, excluded: state.excludedMediations }),
         [mediations, state.years, state.excludedMediations]
     );
-    const eventParts = useMemo(
-        () => buildEventParts(events, { years: state.years, excludedProjects: state.excludedProjects, excludedResidencyTypes: state.excludedResidencyTypes }),
-        [events, state.years, state.excludedProjects, state.excludedResidencyTypes]
-    );
+    const eventParts = useMemo(() => buildEventParts(events, { years: state.years }), [events, state.years]);
 
     // Numéros de page du sommaire : lus dans les pages affichées (le texte se répartit après mesure)
     const pageNumbers = usePageNumbers(pagesRef, null);
@@ -195,7 +200,7 @@ function BilanEditor({ bilan, mediations, logos, onBack }) {
                         COUVERTURE
                     </button>
                     <button type='button' className={`dossierEditor_toolbar_button ${panel === 'parts' ? 'dossierEditor_toolbar_button--active' : ''}`} onClick={() => togglePanel('parts')}>
-                        PARTIES ET PROJETS
+                        PARTIES
                     </button>
                     <button type='button' className={`dossierEditor_toolbar_button ${panel === 'selection' ? 'dossierEditor_toolbar_button--active' : ''}`} onClick={() => togglePanel('selection')}>
                         ANNÉES ET FICHES
@@ -234,7 +239,9 @@ function BilanEditor({ bilan, mediations, logos, onBack }) {
             )}
             {blocks.length === 0 && (
                 <p className='dossierEditor_warning' role='alert'>
-                    Rien à afficher : vérifiez les années, les parties et les projets cochés (boutons « ANNÉES ET FICHES » et « PARTIES ET PROJETS »).
+                    {state.years.length === 0
+                        ? 'Aucune année n’est cochée : ouvrez « ANNÉES ET FICHES » et choisissez les années du bilan.'
+                        : 'Rien à afficher pour ces années : vérifiez les années, les fiches et les parties cochées (boutons « ANNÉES ET FICHES » et « PARTIES »).'}
                 </p>
             )}
 
@@ -262,15 +269,7 @@ function BilanEditor({ bilan, mediations, logos, onBack }) {
                 />
             )}
             {panel === 'parts' && (
-                <PartsPanel
-                    projects={projects}
-                    hiddenParts={state.hiddenParts}
-                    excludedProjects={state.excludedProjects}
-                    residencyTypes={residencyTypes}
-                    excludedResidencyTypes={state.excludedResidencyTypes}
-                    onChange={patch}
-                    onClose={() => setPanel(null)}
-                />
+                <PartsPanel hiddenParts={state.hiddenParts} onChange={patch} onClose={() => setPanel(null)} />
             )}
             {panel === 'selection' && (
                 <SelectionPanel

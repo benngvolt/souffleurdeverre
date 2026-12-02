@@ -10,7 +10,7 @@ export const READING_STATES = ['lecture', 'lecture-spectacle'];
 const NOT_SHOWS = ['médiation'];
 
 const entryOf = (event) => normalizeDateEntry({ start: event.startDate, end: event.endDate });
-const inYears = (entry, years) => years.length === 0 || yearsOfDates([entry]).some((year) => years.includes(year));
+const inYears = (entry, years) => yearsOfDates([entry]).some((year) => years.includes(year));
 const clean = (value) => String(value || '').trim();
 
 /* « Texte et mise en scène Julien Rocha », « Avec Hugo Anguenot, Fanny Caron » : une ligne par intervenant,
@@ -60,11 +60,10 @@ const dayAndMonth = (iso) => formatDateEntries([{ start: String(iso).slice(0, 10
 /* Événements -> { shows, readings, residencies } : chacun est une liste de projets avec leurs lignes, triés par date.
    shows / readings : [{ project, title, subtitle, credits, total, rows: [{ key, dates, place, count }] }]
    residencies      : [{ project, title, rows: [{ key, dates, text }] }]
-   `years` : années retenues (vide : toutes) ; seules les dates de ces années figurent. */
-export function buildEventParts(events, { years = [], excludedProjects = [], excludedResidencyTypes = [] } = {}) {
-    const excluded = new Set(excludedProjects);
-    const skippedTypes = new Set(excludedResidencyTypes);
-    const kept = (events || []).filter((event) => event.project && !excluded.has(event.project._id) && inYears(entryOf(event), years));
+   `years` : années retenues ; seules les dates de ces années figurent. */
+export function buildEventParts(events, { years = [] } = {}) {
+    // les projets retenus sont ceux qui ont des dates dans les années choisies (sans année choisie, rien)
+    const kept = (events || []).filter((event) => event.project && inYears(entryOf(event), years));
 
     /* ----- représentations : un projet, puis ses lieux (une ligne par lieu, avec toutes ses dates) ----- */
     const showEvents = kept.filter((event) => event.type === 'show' && !NOT_SHOWS.includes(event.project.projectState));
@@ -89,7 +88,7 @@ export function buildEventParts(events, { years = [], excludedProjects = [], exc
     const readings = showItems.filter(isReading).sort(byFirstDate);
 
     /* ----- résidences de tous types : une ligne par session, avec son type ----- */
-    const residencyEvents = kept.filter((event) => event.type === 'residency' && !skippedTypes.has(clean(event.residency && event.residency.residencyType)));
+    const residencyEvents = kept.filter((event) => event.type === 'residency');
 
     const residencies = [...groupBy(residencyEvents, (event) => event.project._id).values()]
         .map((projectEvents) => {
