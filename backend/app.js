@@ -11,6 +11,7 @@ const logosRoutes = require('./routes/logos');
 const dossiersRoutes = require('./routes/dossiers');
 const mediationsRoutes = require('./routes/mediations');
 const bilansRoutes = require('./routes/bilans');
+const multiDossiersRoutes = require('./routes/multiDossiers');
 const contactDetailsRoutes = require('./routes/contactDetails');
 const backupRoutes = require('./routes/backup');
 const usersRoutes = require('./routes/users');
@@ -42,6 +43,7 @@ app.use('/api/dossiers', express.json({ limit: '2mb' }), dossiersRoutes);
 // idem pour les médiations (descriptions en texte riche)
 app.use('/api/mediations', express.json({ limit: '1mb' }), mediationsRoutes);
 app.use('/api/bilans', express.json({ limit: '1mb' }), bilansRoutes);
+app.use('/api/multidossiers', express.json({ limit: '1mb' }), multiDossiersRoutes);
 
 app.use(express.json());
 
