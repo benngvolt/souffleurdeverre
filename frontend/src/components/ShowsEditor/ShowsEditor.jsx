@@ -112,30 +112,12 @@ function ShowsEditor({ showsList, setShowsList, resetSignal }) {
                     <div>
                         <div className='projectForm_projectShowsList_container_infos'>
                             <div>
-                                <label htmlFor={`inputProjectShowCity${index}`}>COMMUNE DE REPRÉSENTATION:</label>
-                                <input
-                                    type='text'
-                                    id={`inputProjectShowCity${index}`}
-                                    value={show.city || ''}
-                                    onChange={(e) => updateShow(index, (copy) => { copy.city = e.target.value; })}
-                                />
-                            </div>
-                            <div>
                                 <label htmlFor={`inputProjectShowPlaceName${index}`}>LIEU DE REPRÉSENTATION</label>
                                 <input
                                     type='text'
                                     id={`inputProjectShowPlaceName${index}`}
                                     value={show.placeName || ''}
                                     onChange={(e) => updateShow(index, (copy) => { copy.placeName = e.target.value; })}
-                                />
-                            </div>
-                            <div>
-                                <label htmlFor={`inputProjectShowPlaceLink${index}`}>LIEN VERS LE LIEU</label>
-                                <input
-                                    type='text'
-                                    id={`inputProjectShowPlaceLink${index}`}
-                                    value={show.placeLink || ''}
-                                    onChange={(e) => updateShow(index, (copy) => { copy.placeLink = e.target.value; })}
                                 />
                             </div>
                             <div>
@@ -157,12 +139,30 @@ function ShowsEditor({ showsList, setShowsList, resetSignal }) {
                                 />
                             </div>
                             <div>
+                                <label htmlFor={`inputProjectShowCity${index}`}>COMMUNE DE REPRÉSENTATION:</label>
+                                <input
+                                    type='text'
+                                    id={`inputProjectShowCity${index}`}
+                                    value={show.city || ''}
+                                    onChange={(e) => updateShow(index, (copy) => { copy.city = e.target.value; })}
+                                />
+                            </div>
+                            <div>
                                 <label htmlFor={`inputProjectShowCountry${index}`}>PAYS</label>
                                 <input
                                     type='text'
                                     id={`inputProjectShowCountry${index}`}
                                     value={show.country ?? 'FRANCE'}
                                     onChange={(e) => updateShow(index, (copy) => { copy.country = e.target.value; })}
+                                />
+                            </div>
+                            <div>
+                                <label htmlFor={`inputProjectShowPlaceLink${index}`}>LIEN VERS LE LIEU</label>
+                                <input
+                                    type='text'
+                                    id={`inputProjectShowPlaceLink${index}`}
+                                    value={show.placeLink || ''}
+                                    onChange={(e) => updateShow(index, (copy) => { copy.placeLink = e.target.value; })}
                                 />
                             </div>
                             <div className='showsViolet showsViolet--place'>
