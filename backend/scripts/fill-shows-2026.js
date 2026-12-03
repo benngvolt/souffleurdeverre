@@ -1,0 +1,390 @@
+#!/usr/bin/env node
+// Complète les représentations 2026 DÉJÀ présentes dans les projets, d'après le tableau « Bilan Représentations »
+// (voir scripts/data/representations2026.js). Aucune date n'est créée : chaque ligne du tableau est retrouvée par
+// son jour, son mois et le nom du spectacle, puis seuls ces champs sont renseignés :
+//   lieu (placeName), adresse, code postal, commune, isTheatre (X dans la colonne Théâtre),
+//   horaires (ajoutés s'ils n'y sont pas déjà), public (tout public / scolaire),
+//   tout public : payants + exonérés ; scolaire : élèves + accompagnateurs (les autres colonnes sont ignorées).
+//
+//   node scripts/fill-shows-2026.js --uri <mongodb-uri>                       SIMULATION : rapport détaillé, rien n'est écrit
+//   node scripts/fill-shows-2026.js --uri <mongodb-uri> --confirm             écrit les modifications dans la base
+//   --allow-production   nécessaire si --uri est la base de production de l'application
+//
+// Avant d'écrire, les représentations d'origine des projets concernés sont sauvegardées dans scripts/backups/.
+// Le script peut être relancé : ce qui est déjà à jour n'est pas modifié une seconde fois (pas d'horaire en double).
+// Une ligne introuvable, ambiguë ou en conflit n'est PAS appliquée : elle est signalée dans le rapport.
+
+const fs = require('fs');
+const path = require('path');
+const { countPerformances } = require('../services/showsData');
+const { rows } = require('./data/representations2026');
+
+/* ----------------------------------
+   Outils de comparaison
+---------------------------------- */
+
+const normalize = (value) =>
+  String(value || '')
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+
+// « Le Médecin malgré lui » ~ « MÉDECIN MALGRÉ LUI » : on ignore les articles du début
+const titleKey = (value) => normalize(value).replace(/^(le|la|les|l|un|une|des) /, '');
+
+const pad = (number) => String(number).padStart(2, '0');
+const isoOf = (row) => `${row.year}-${pad(row.month)}-${pad(row.day)}`;
+const label = (row) => `ligne ${row.sheetRow} (${pad(row.day)}/${pad(row.month)} ${row.show}, ${row.place})`;
+
+/* « 10h, 14h » / « 10h00 &14h30 » / « 08h55, 13h25 » / « 14H » -> ['10:00', '14:00'] */
+function parseTimes(text) {
+  const found = [];
+  const pattern = /(\d{1,2})\s*[hH:]\s*(\d{2})?/g;
+  let match = pattern.exec(String(text || ''));
+  while (match) {
+    found.push(`${pad(Number(match[1]))}:${match[2] || '00'}`);
+    match = pattern.exec(String(text || ''));
+  }
+  return found;
+}
+
+const normalizeTime = (value) => {
+  const [first] = parseTimes(value);
+  return first || '';
+};
+
+function dayMatches(date, iso) {
+  if (!date) return false;
+  if (date.day === iso) return true;
+  const start = date.period && date.period.startDate;
+  const end = date.period && date.period.endDate;
+  return Boolean(start && end && start <= iso && iso <= end);
+}
+
+const existingTimes = (date) => (date.times || []).map((entry) => normalizeTime(entry.time)).filter(Boolean);
+
+/* ----------------------------------
+   Retrouver la date d'un projet pour une ligne du tableau
+---------------------------------- */
+
+function findProjects(projects, showName) {
+  const key = titleKey(showName);
+  const exact = projects.filter((project) => titleKey(project.title) === key);
+  if (exact.length) return exact;
+  // à défaut : l'un contient l'autre (titres avec sous-titre), seulement pour des noms assez longs
+  if (key.length < 5) return [];
+  return projects.filter((project) => {
+    const title = titleKey(project.title);
+    return title.length >= 5 && (title.includes(key) || key.includes(title));
+  });
+}
+
+function candidateSlots(project, iso) {
+  const slots = [];
+  (project.showsList || []).forEach((show, showIndex) => {
+    (show.dates || []).forEach((date, dateIndex) => {
+      if (dayMatches(date, iso)) slots.push({ project, show, date, showIndex, dateIndex });
+    });
+  });
+  return slots;
+}
+
+// Plusieurs dates ce jour-là : on départage par les horaires déjà saisis, puis par le lieu / la commune
+function narrowSlots(slots, row) {
+  let current = slots;
+  const wanted = parseTimes(row.times);
+
+  const overlap = (slot) => existingTimes(slot.date).filter((time) => wanted.includes(time)).length;
+  const bestOverlap = Math.max(...current.map(overlap));
+  if (bestOverlap > 0) current = current.filter((slot) => overlap(slot) === bestOverlap);
+  if (current.length === 1) return current;
+
+  const placeKey = normalize(row.place);
+  const cityKey = normalize(row.city).replace(/ \d{2,3}$/, '');
+  const byPlace = current.filter((slot) => {
+    const place = normalize(slot.show.placeName);
+    const city = normalize(slot.show.city).replace(/ \d{2,3}$/, '');
+    return (place && placeKey && (place.includes(placeKey) || placeKey.includes(place))) || (city && cityKey && city === cityKey);
+  });
+  if (byPlace.length >= 1 && byPlace.length < current.length) current = byPlace;
+
+  return current;
+}
+
+/* ----------------------------------
+   Modifications d'une ligne
+---------------------------------- */
+
+// « Clermont-Ferrand » : on garde la commune déjà enregistrée si c'est la même (avec son « (63) » éventuel) ;
+// sinon la commune du tableau, avec son département (2 premiers chiffres du code postal) si les communes du site en ont un
+function wantedCity(row, existing) {
+  const sheet = row.city;
+  const strip = (value) => normalize(value).replace(/ \d{2,3}$/, '');
+  if (existing && strip(existing) === strip(sheet)) return existing;
+  if (/\(\d{2,3}\)\s*$/.test(sheet)) return sheet;
+  const usesDepartment = /\(\d{2,3}\)\s*$/.test(existing || '');
+  return usesDepartment && row.zipCode ? `${sheet} (${row.zipCode.slice(0, 2)})` : sheet;
+}
+
+function showFields(row, show) {
+  return {
+    placeName: row.place,
+    address: row.address,
+    zipCode: row.zipCode,
+    city: wantedCity(row, show.city),
+    isTheatre: row.isTheatre,
+  };
+}
+
+function audienceFields(row) {
+  const fields = { audience: row.audience };
+  if (row.audience === 'tout public' && (row.paid !== null || row.exonere !== null)) {
+    const paid = row.paid || 0;
+    const exonere = row.exonere || 0;
+    fields.billetterie = { paid, exonere, total: paid + exonere };
+  }
+  if (row.audience === 'scolaire' && (row.students !== null || row.companions !== null)) {
+    const students = row.students || 0;
+    const companions = row.companions || 0;
+    fields.jauge = { students, companions, total: students + companions };
+  }
+  return fields;
+}
+
+// Horaires du tableau absents de la date : on remplit d'abord un horaire vide, puis on ajoute les autres
+function mergedTimes(date, row) {
+  const times = (date.times || []).map((entry) => ({ ...entry }));
+  const present = new Set(existingTimes(date));
+  const missing = parseTimes(row.times).filter((time, index, all) => !present.has(time) && all.indexOf(time) === index);
+  if (!missing.length) return { times: date.times || [], added: [] };
+
+  missing.forEach((time) => {
+    const blank = times.find((entry) => !normalizeTime(entry.time));
+    if (blank) blank.time = time;
+    else times.push({ time, timeInfos: '' });
+  });
+  times.sort((a, b) => (normalizeTime(a.time) || '99:99').localeCompare(normalizeTime(b.time) || '99:99'));
+  return { times, added: missing };
+}
+
+const sameJson = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const sameRowData = (a, b) =>
+  sameJson(
+    [a.place, a.address, a.zipCode, a.city, a.isTheatre, a.times, a.audience, a.paid, a.exonere, a.students, a.companions],
+    [b.place, b.address, b.zipCode, b.city, b.isTheatre, b.times, b.audience, b.paid, b.exonere, b.students, b.companions]
+  );
+
+/* ----------------------------------
+   Plan complet (fonction pure : rien n'est lu ni écrit dans la base)
+---------------------------------- */
+
+function planUpdates(projects, sheetRows) {
+  const report = { applied: [], unmatched: [], ambiguous: [], conflicts: [], warnings: [] };
+
+  // 1) chaque ligne -> une date de projet
+  const assigned = new Map(); // "projet|lieu|date" -> { slot, rows: [] }
+  sheetRows.forEach((row) => {
+    const iso = isoOf(row);
+    const matching = findProjects(projects, row.show);
+    if (!matching.length) {
+      report.unmatched.push(`${label(row)} : aucun projet nommé « ${row.show} ».`);
+      return;
+    }
+
+    let slots = matching.flatMap((project) => candidateSlots(project, iso));
+    if (!slots.length) {
+      report.unmatched.push(`${label(row)} : le projet « ${matching.map((p) => p.title).join(' / ')} » n'a aucune date le ${iso}.`);
+      return;
+    }
+    if (slots.length > 1) slots = narrowSlots(slots, row);
+    if (slots.length > 1) {
+      const where = slots.map((slot) => `« ${slot.project.title} » lieu ${slot.showIndex + 1} date ${slot.dateIndex + 1} (${slot.show.placeName || '?'}, ${slot.show.city || '?'})`);
+      report.ambiguous.push(`${label(row)} : ${slots.length} dates possibles : ${where.join(' ; ')}.`);
+      return;
+    }
+
+    const [slot] = slots;
+    const key = `${slot.project._id}|${slot.showIndex}|${slot.dateIndex}`;
+    if (!assigned.has(key)) assigned.set(key, { slot, rows: [] });
+    assigned.get(key).rows.push(row);
+  });
+
+  // 2) une date reçoit une seule ligne (ou des lignes identiques) ; sinon on ne touche à rien et on le signale
+  const perProject = new Map(); // id -> { project, $set, $unset, lines: [] , showValues: Map }
+  const planFor = (project) => {
+    if (!perProject.has(project._id)) perProject.set(project._id, { project, $set: {}, $unset: {}, lines: [], showValues: new Map() });
+    return perProject.get(project._id);
+  };
+
+  assigned.forEach(({ slot, rows: slotRows }) => {
+    const [row] = slotRows;
+    const different = slotRows.filter((other) => !sameRowData(row, other));
+    if (different.length) {
+      report.conflicts.push(
+        `« ${slot.project.title} » le ${isoOf(row)} (lieu ${slot.showIndex + 1}, date ${slot.dateIndex + 1}) : ${slotRows.map(label).join(' ET ')} ` +
+          `correspondent à la MÊME date mais avec des données différentes (une date n'a qu'un public et une jauge). Rien n'est appliqué : à traiter à la main.`
+      );
+      return;
+    }
+
+    const plan = planFor(slot.project);
+    const base = `showsList.${slot.showIndex}`;
+    const dateBase = `${base}.dates.${slot.dateIndex}`;
+    const changes = [];
+    const set = (field, from, to, pathName) => {
+      if (sameJson(from, to)) return;
+      plan.$set[pathName] = to;
+      changes.push(`${pathName.split('.').slice(-1)[0]} : ${from === undefined || from === '' ? '(vide)' : JSON.stringify(from)} -> ${JSON.stringify(to)}`);
+    };
+
+    // lieu : valeurs communes à toutes les dates du lieu ; deux lignes qui s'opposent ne sont pas appliquées
+    const wantedShow = showFields(row, slot.show);
+    const previous = plan.showValues.get(slot.showIndex);
+    if (previous && !sameJson(previous.values, wantedShow)) {
+      report.conflicts.push(
+        `« ${slot.project.title} » lieu ${slot.showIndex + 1} : ${label(previous.row)} et ${label(row)} donnent des informations de lieu différentes : informations du lieu non appliquées.`
+      );
+      Object.keys(wantedShow).forEach((field) => delete plan.$set[`${base}.${field}`]);
+      plan.showValues.set(slot.showIndex, { values: previous.values, row: previous.row, blocked: true });
+    } else if (!previous) {
+      plan.showValues.set(slot.showIndex, { values: wantedShow, row });
+      Object.entries(wantedShow).forEach(([field, value]) => set(field, slot.show[field], value, `${base}.${field}`));
+    }
+
+    // date : horaires, public, billetterie ou jauge
+    const { times, added } = mergedTimes(slot.date, row);
+    if (added.length) {
+      plan.$set[`${dateBase}.times`] = times;
+      changes.push(`horaires : +${added.join(', ')}`);
+    }
+    const finalTimes = added.length ? times : slot.date.times || [];
+    const count = countPerformances(finalTimes);
+    set('performancesCount', slot.date.performancesCount, count, `${dateBase}.performancesCount`);
+
+    const audience = audienceFields(row);
+    set('audience', slot.date.audience, audience.audience, `${dateBase}.audience`);
+    ['billetterie', 'jauge'].forEach((block) => {
+      if (audience[block]) set(block, slot.date[block], audience[block], `${dateBase}.${block}`);
+      else if (slot.date[block] && Object.keys(slot.date[block]).length && row.audience !== (block === 'billetterie' ? 'tout public' : 'scolaire')) {
+        plan.$unset[`${dateBase}.${block}`] = '';
+        changes.push(`${block} : supprimé (public ${row.audience})`);
+      }
+    });
+
+    if (row.performances !== null && row.performances !== count) {
+      report.warnings.push(`${label(row)} : le tableau indique ${row.performances} représentation(s) mais ${count} après mise à jour des horaires (${parseTimes(row.times).length} dans le tableau).`);
+    }
+
+    report.applied.push({ row, project: slot.project.title, showIndex: slot.showIndex + 1, dateIndex: slot.dateIndex + 1, changes });
+    plan.lines.push(label(row));
+  });
+
+  // 3) uniquement les projets pour lesquels il y a quelque chose à écrire
+  const updates = [...perProject.values()]
+    .filter((plan) => Object.keys(plan.$set).length || Object.keys(plan.$unset).length)
+    .map((plan) => ({ projectId: plan.project._id, title: plan.project.title, $set: plan.$set, $unset: plan.$unset }));
+
+  return { updates, report };
+}
+
+/* ----------------------------------
+   Rapport
+---------------------------------- */
+
+function printReport({ updates, report }) {
+  console.log(`\n=== LIGNES TROUVÉES (${report.applied.length}) ===`);
+  report.applied.forEach(({ row, project, showIndex, dateIndex, changes }) => {
+    console.log(`- ${label(row)} -> « ${project} », lieu ${showIndex}, date ${dateIndex}`);
+    console.log(changes.length ? changes.map((change) => `    ${change}`).join('\n') : '    (déjà à jour)');
+  });
+
+  const sections = [
+    ['INTROUVABLES', report.unmatched],
+    ['AMBIGUËS (plusieurs dates possibles)', report.ambiguous],
+    ['EN CONFLIT (à traiter à la main)', report.conflicts],
+    ['À VÉRIFIER', report.warnings],
+  ];
+  sections.forEach(([title, list]) => {
+    if (!list.length) return;
+    console.log(`\n=== ${title} (${list.length}) ===`);
+    list.forEach((line) => console.log(`- ${line}`));
+  });
+
+  console.log(`\nRésumé : ${report.applied.length} ligne(s) appliquée(s) sur ${rows.length}, ${updates.length} projet(s) à modifier, ` +
+    `${report.unmatched.length} introuvable(s), ${report.ambiguous.length} ambiguë(s), ${report.conflicts.length} en conflit.`);
+}
+
+/* ----------------------------------
+   Exécution
+---------------------------------- */
+
+function readArgs(argv) {
+  const args = { flags: new Set(), values: {} };
+  for (let i = 0; i < argv.length; i += 1) {
+    const arg = argv[i];
+    if (arg === '--uri') args.values.uri = argv[(i += 1)];
+    else if (arg.startsWith('--')) args.flags.add(arg.slice(2));
+  }
+  return args;
+}
+
+async function main() {
+  const args = readArgs(process.argv.slice(2));
+
+  if (!args.values.uri) {
+    console.log(`${rows.length} lignes dans le tableau. Indiquez la base avec --uri <mongodb-uri> pour obtenir le rapport (rien n'est écrit sans --confirm).`);
+    return;
+  }
+
+  if (args.values.uri === process.env.SECRET_MONGODBKEY && !args.flags.has('allow-production')) {
+    console.error("Cette base est celle de l'application : ajoutez --allow-production si c'est bien voulu.");
+    process.exit(1);
+  }
+
+  const mongoose = require('mongoose');
+  const Project = require('../models/project');
+  await mongoose.connect(args.values.uri);
+
+  try {
+    const projects = await Project.find({}, 'title showsList').lean();
+    const plan = planUpdates(projects.map((project) => ({ ...project, _id: String(project._id) })), rows);
+    printReport(plan);
+
+    if (!args.flags.has('confirm')) {
+      console.log('\nSIMULATION : rien n\'a été écrit. Ajoutez --confirm pour appliquer ces modifications.');
+      return;
+    }
+    if (!plan.updates.length) {
+      console.log('\nRien à écrire.');
+      return;
+    }
+
+    // sauvegarde des représentations d'origine des projets concernés
+    const folder = path.join(__dirname, 'backups');
+    fs.mkdirSync(folder, { recursive: true });
+    const file = path.join(folder, `showsList-avant-fill-2026-${new Date().toISOString().replace(/[:.]/g, '-')}.json`);
+    const touched = new Set(plan.updates.map((update) => update.projectId));
+    fs.writeFileSync(file, JSON.stringify(projects.filter((project) => touched.has(String(project._id))).map(({ _id, title, showsList }) => ({ _id, title, showsList })), null, 2));
+    console.log(`\nSauvegarde : ${file}`);
+
+    for (const update of plan.updates) {
+      const operation = { $set: update.$set };
+      if (Object.keys(update.$unset).length) operation.$unset = update.$unset;
+      const result = await Project.updateOne({ _id: update.projectId }, operation);
+      console.log(`✓ « ${update.title} » : ${Object.keys(update.$set).length} champ(s) écrit(s) (${result.modifiedCount} projet modifié).`);
+    }
+  } finally {
+    await mongoose.disconnect();
+  }
+}
+
+if (require.main === module) {
+  main().catch((error) => {
+    console.error(error);
+    process.exit(1);
+  });
+}
+
+module.exports = { planUpdates, parseTimes, titleKey };
