@@ -297,13 +297,13 @@ function Edit() {
                             >
                                 GÉNÉRATEUR DE DOSSIER ARTISTIQUE
                             </button>
-                            <button
+                            {/* <button
                                 type='button'
                                 className={activeSection === 'bilan' ? 'editSection_sidebar_item editSection_sidebar_item--active' : 'editSection_sidebar_item'}
                                 onClick={() => setActiveSection('bilan')}
                             >
                                 GÉNÉRATEUR DE BILAN ARTISTIQUE
-                            </button>
+                            </button> */}
                         </nav>
 
                         <div className='editSection_content'>
