@@ -113,17 +113,18 @@ function narrowSlots(slots, row) {
   return current;
 }
 
-// Plusieurs dates vides et indiscernables (même lieu, aucun horaire) pour autant de lignes du tableau :
+// Plusieurs dates indiscernables (même lieu, mêmes horaires saisis ou aucun) pour autant de lignes du tableau :
 // on les associe dans l'ordre (1re ligne -> 1re date). Retourne la date de cette ligne, ou null.
 function orderSlots(slots, sheetRows, row, report) {
   const sameShow = slots.every((slot) => slot.project === slots[0].project && slot.showIndex === slots[0].showIndex);
-  if (!sameShow || slots.some((slot) => existingTimes(slot.date).length)) return null;
+  const signature = (slot) => JSON.stringify(existingTimes(slot.date).sort());
+  if (!sameShow || slots.some((slot) => signature(slot) !== signature(slots[0]))) return null;
   const iso = isoOf(row);
   const sisters = sheetRows.filter((other) => isoOf(other) === iso && titleKey(other.show) === titleKey(row.show) && normalize(other.place) === normalize(row.place));
   if (sisters.length !== slots.length) return null;
   const slot = slots[sisters.indexOf(row)];
   if (slot && !report.warnings.some((line) => line.startsWith(`${label(row)} : affectée`))) {
-    report.warnings.push(`${label(row)} : affectée par ordre à la date ${slot.dateIndex + 1} du lieu ${slot.showIndex + 1} (${slots.length} dates vides le même jour : à vérifier).`);
+    report.warnings.push(`${label(row)} : affectée par ordre à la date ${slot.dateIndex + 1} du lieu ${slot.showIndex + 1} (${slots.length} dates indiscernables le même jour, mêmes horaires saisis : à vérifier).`);
   }
   return slot || null;
 }
@@ -200,6 +201,7 @@ const sameRowData = (a, b) =>
 
 function planUpdates(projects, sheetRows) {
   const report = { applied: [], created: [], unmatched: [], ambiguous: [], conflicts: [], warnings: [] };
+  const splitTimes = new Map(); // date existante scindée -> horaires qui lui restent
   const creations = []; // lignes marquées `createDate` pour lesquelles la date n'existe pas encore
 
   // 1) chaque ligne -> une date de projet
@@ -222,8 +224,15 @@ function planUpdates(projects, sheetRows) {
       const wanted = parseTimes(row.times);
       const already = slots.filter((slot) => existingTimes(slot.date).some((time) => wanted.includes(time)));
       if (already.length === 1) {
-        slots = already;
-        report.warnings.push(`${label(row)} : une date du ${iso} contient déjà l'horaire ${wanted.join(', ')} (date ${already[0].dateIndex + 1} du lieu ${already[0].showIndex + 1}, horaires saisis : ${existingTimes(already[0].date).join(', ')}) : aucune date créée, cette date est remplie.`);
+        // la date existante réunit déjà les horaires de plusieurs représentations : on les sépare, la nouvelle date prend les siens
+        const source = already[0];
+        const remaining = (source.date.times || []).filter((entry) => !wanted.includes(normalizeTime(entry.time)));
+        if (remaining.length) {
+          splitTimes.set(`${source.project._id}|${source.showIndex}|${source.dateIndex}`, remaining);
+          creations.push({ row, anchor: source, moveFrom: remaining });
+          return;
+        }
+        slots = already; // tous les horaires de la date sont les siens : c'est bien cette date
       }
       else if (!already.length) {
         const nearby = narrowSlots(slots, row);
@@ -261,7 +270,8 @@ function planUpdates(projects, sheetRows) {
     return perProject.get(project._id);
   };
 
-  assigned.forEach(({ slot, rows: slotRows }) => {
+  assigned.forEach(({ slot: foundSlot, rows: slotRows }, slotKey) => {
+    const slot = splitTimes.has(slotKey) ? { ...foundSlot, date: { ...foundSlot.date, times: splitTimes.get(slotKey) } } : foundSlot;
     const [row] = slotRows;
     const different = slotRows.filter((other) => !sameRowData(row, other));
     if (different.length) {
@@ -328,11 +338,15 @@ function planUpdates(projects, sheetRows) {
   });
 
   // 2 bis) dates à créer, juste après la date du même lieu
-  creations.forEach(({ row, anchor }) => {
+  creations.forEach(({ row, anchor, moveFrom }) => {
     const times = parseTimes(row.times).map((time) => ({ time, timeInfos: '' }));
     const date = { day: isoOf(row), times, performancesCount: countPerformances(times), ...audienceFields(row) };
     const plan = planFor(anchor.project);
     plan.$push[`showsList.${anchor.showIndex}.dates`] = { $each: [date], $position: anchor.dateIndex + 1 };
+    if (moveFrom) {
+      plan.$set[`showsList.${anchor.showIndex}.dates.${anchor.dateIndex}.times`] = moveFrom;
+      report.warnings.push(`${label(row)} : la date ${anchor.dateIndex + 1} du lieu ${anchor.showIndex + 1} réunissait les horaires ${existingTimes(anchor.date).join(', ')} : ${parseTimes(row.times).join(', ')} est déplacé sur la nouvelle date, les autres restent.`);
+    }
     report.created.push({ row, project: anchor.project.title, showIndex: anchor.showIndex + 1, date });
   });
 

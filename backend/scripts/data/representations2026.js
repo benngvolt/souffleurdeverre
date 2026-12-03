@@ -219,7 +219,7 @@ const rows = [
     "year": 2026,
     "month": 9,
     "day": 29,
-    "place": "La Comète, Saint-Etienne",
+    "place": "La Comète",
     "address": "7 Av. Emile Loubet",
     "zipCode": "42000",
     "city": "Saint-Étienne",
