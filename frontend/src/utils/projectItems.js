@@ -63,11 +63,32 @@ export function blankShow() {
         placeLink: '',
         showsNumber: '',
         moreInfos: '',
+        // données pour le bilan et les statistiques (jamais affichées sur le site)
+        isTheatre: true,
+        address: '',
+        zipCode: '',
+        country: 'FRANCE',
     };
 }
 
+/* Public concerné d'une date de représentation : « tout public » (billetterie) ou « scolaire » (jauge).
+   Le total est la somme des deux nombres ; le serveur le recalcule à l'enregistrement. */
+export const AUDIENCES = ['tout public', 'scolaire'];
+
 export function blankShowDate() {
-    return { day: '', period: { startDate: '', endDate: '' }, times: [{ time: '', timeInfos: '' }] };
+    return {
+        day: '',
+        period: { startDate: '', endDate: '' },
+        times: [{ time: '', timeInfos: '' }],
+        audience: '',
+        billetterie: { paid: '', exonere: '' },
+        jauge: { students: '', companions: '' },
+    };
+}
+
+export function audienceTotal(first, second) {
+    const numbers = [first, second].map((value) => (value === '' || value === null || value === undefined ? 0 : Number(value) || 0));
+    return numbers[0] + numbers[1];
 }
 
 const isEmpty = (value) => value === undefined || value === null || String(value).trim() === '';
@@ -82,7 +103,7 @@ export function isBlankResidency(residency) {
 export function isBlankShow(show) {
     if (!show) return true;
 
-    const hasText = ['city', 'placeName', 'placeLink', 'moreInfos'].some((field) => !isEmpty(show[field]));
+    const hasText = ['city', 'placeName', 'placeLink', 'moreInfos', 'address', 'zipCode'].some((field) => !isEmpty(show[field]));
     if (hasText) return false;
 
     return !(show.dates || []).some((date) =>

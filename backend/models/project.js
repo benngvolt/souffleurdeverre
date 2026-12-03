@@ -67,12 +67,30 @@ const projectSchema = mongoose.Schema({
                         time: {type: String, required: false},
                         timeInfos: {type: String, required: false}
                     }
-                ]
+                ],
+                // Données pour le bilan et les statistiques (jamais affichées sur le site) :
+                // public concerné, puis billetterie (tout public) ou jauge (scolaire) ; `total` = somme des deux nombres
+                audience: {type: String, enum: ['tout public', 'scolaire'], required: false},
+                billetterie: {
+                    paid: {type: Number, min: 0, required: false},
+                    exonere: {type: Number, min: 0, required: false},
+                    total: {type: Number, min: 0, required: false}
+                },
+                jauge: {
+                    students: {type: Number, min: 0, required: false},
+                    companions: {type: Number, min: 0, required: false},
+                    total: {type: Number, min: 0, required: false}
+                }
             }
         ],
         city: {type: String, required: false},
         placeName: {type: String, required: false},
         placeLink: {type: String, required: false},
+        // Lieu de spectacle (faux pour un lycée, une salle polyvalente...) et adresse complète : facultatifs
+        isTheatre: {type: Boolean, default: true},
+        address: {type: String, required: false},
+        zipCode: {type: String, required: false},
+        country: {type: String, default: 'FRANCE'},
         showsNumber: {type: Number, required: false},
         moreInfos: {type: String, required: false}
         }

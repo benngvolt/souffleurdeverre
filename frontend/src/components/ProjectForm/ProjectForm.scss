@@ -1314,3 +1314,108 @@
     }
 
 }
+/* ---------- Nouvelles données des représentations (bilan et statistiques) : champs violets ---------- */
+
+$showsViolet: #7b3fb5;
+
+.showsViolet {
+    box-sizing: border-box;
+    width: 100%;
+    margin: 18px 0 4px 0;
+    padding: 12px 14px;
+    background-color: rgba($showsViolet, 0.12);
+    border-left: 4px solid $showsViolet;
+    font-family: 'MainFont_light';
+    color: darken($showsViolet, 12%);
+
+    label {
+        display: block;
+        margin: 10px 0 4px 0;
+        font-size: 13px;
+        font-weight: bold;
+        color: darken($showsViolet, 12%);
+    }
+
+    input,
+    select {
+        width: 100%;
+        box-sizing: border-box;
+        border: 1px solid rgba($showsViolet, 0.5);
+        background-color: white;
+        font-family: 'MainFont_light';
+        font-size: 14px;
+        color: black;
+    }
+
+    &_group {
+        margin: 14px 0 0 0;
+        font-size: 12px;
+        font-weight: bold;
+        letter-spacing: 0.5px;
+        color: $showsViolet;
+    }
+
+    &_total {
+        margin: 12px 0 0 0;
+        font-size: 14px;
+        font-weight: bold;
+        color: $showsViolet;
+    }
+
+    &_hint {
+        margin: 6px 0 0 0;
+        font-size: 13px;
+    }
+
+    // interrupteur (case à cocher en forme de switch)
+    .showsViolet_switch {
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+        gap: 10px;
+        margin: 0;
+        cursor: pointer;
+
+        input {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            opacity: 0;
+        }
+    }
+
+    &_track {
+        position: relative;
+        flex-shrink: 0;
+        width: 40px;
+        height: 22px;
+        border-radius: 11px;
+        background-color: #b9a6cf;
+        transition: background-color 0.15s;
+
+        &::after {
+            content: '';
+            position: absolute;
+            top: 3px;
+            left: 3px;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background-color: white;
+            transition: transform 0.15s;
+        }
+    }
+
+    input:checked + &_track {
+        background-color: $showsViolet;
+
+        &::after {
+            transform: translateX(18px);
+        }
+    }
+
+    input:focus-visible + &_track {
+        outline: 2px solid $showsViolet;
+        outline-offset: 2px;
+    }
+}

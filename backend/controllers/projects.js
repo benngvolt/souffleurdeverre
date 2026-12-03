@@ -1,5 +1,6 @@
 const crypto = require('crypto');
 const Project = require('../models/project')
+const { cleanShowsList } = require('../services/showsData');
 
 /* -----------------------------
 Helper pour parser les champs JSON envoyés en FormData
@@ -246,7 +247,7 @@ exports.createProject = async (req, res) => {
     const paragraphList = parseRequiredJsonList(req.body.paragraphList);
     const linksList = parseRequiredJsonList(req.body.linksList);
     const residenciesList = parseRequiredJsonList(req.body.residenciesList);
-    const showsList = parseRequiredJsonList(req.body.showsList);
+    const showsList = cleanShowsList(parseRequiredJsonList(req.body.showsList));
     const logos = parseLogoNames(req.body.logos);
     const proSpace = buildProSpace(req.body.proSpace, req.newProDocumentsObjects);
 
@@ -300,7 +301,7 @@ exports.updateOneProject = async (req, res, next) => {
       const paragraphList = parseRequiredJsonList(req.body.paragraphList);
       const linksList = parseRequiredJsonList(req.body.linksList);
       const residenciesList = parseRequiredJsonList(req.body.residenciesList);
-      const showsList = parseRequiredJsonList(req.body.showsList);
+      const showsList = cleanShowsList(parseRequiredJsonList(req.body.showsList));
       const proSpace = buildProSpace(req.body.proSpace, req.newProDocumentsObjects);
 
       // RÉCUPÉRATION DES IMAGES EXISTANTES DEPUIS LE FRONTEND, PARSE DES DONNÉES

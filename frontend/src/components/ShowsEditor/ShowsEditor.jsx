@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import DateInputSwitch from '../DateInputSwitch/DateInputSwitch';
 import EditableItemList from '../EditableItemList/EditableItemList';
 import {
+    AUDIENCES,
+    audienceTotal,
     blankShow,
     blankShowDate,
     getShowSortDate,
@@ -10,6 +12,24 @@ import {
     summarizeShowDates,
     withOriginalIndex,
 } from '../../utils/projectItems';
+
+// Champ numérique (nombre de personnes) des blocs violets
+function NumberField({ label, id, value, onChange }) {
+    return (
+        <>
+            <label htmlFor={id}>{label}</label>
+            <input
+                type='number'
+                id={id}
+                min='0'
+                step='1'
+                inputMode='numeric'
+                value={value ?? ''}
+                onChange={(e) => onChange(e.target.value)}
+            />
+        </>
+    );
+}
 
 // Représentations d'un projet : liste de résumés par défaut, formulaire complet (lieu, dates,
 // horaires) au clic sur "modifier" ou "ajouter". Les champs écrivent directement dans la liste
@@ -118,6 +138,49 @@ function ShowsEditor({ showsList, setShowsList, resetSignal }) {
                                 />
                             </div>
                             <div>
+                                <label htmlFor={`inputProjectShowAddress${index}`}>ADRESSE DU LIEU (RUE ET NUMÉRO)</label>
+                                <input
+                                    type='text'
+                                    id={`inputProjectShowAddress${index}`}
+                                    value={show.address || ''}
+                                    onChange={(e) => updateShow(index, (copy) => { copy.address = e.target.value; })}
+                                />
+                            </div>
+                            <div>
+                                <label htmlFor={`inputProjectShowZipCode${index}`}>CODE POSTAL</label>
+                                <input
+                                    type='text'
+                                    id={`inputProjectShowZipCode${index}`}
+                                    value={show.zipCode || ''}
+                                    onChange={(e) => updateShow(index, (copy) => { copy.zipCode = e.target.value; })}
+                                />
+                            </div>
+                            <div>
+                                <label htmlFor={`inputProjectShowCountry${index}`}>PAYS</label>
+                                <input
+                                    type='text'
+                                    id={`inputProjectShowCountry${index}`}
+                                    value={show.country ?? 'FRANCE'}
+                                    onChange={(e) => updateShow(index, (copy) => { copy.country = e.target.value; })}
+                                />
+                            </div>
+                            <div className='showsViolet showsViolet--place'>
+                                <label className='showsViolet_switch' htmlFor={`inputProjectShowIsTheatre${index}`}>
+                                    <input
+                                        type='checkbox'
+                                        role='switch'
+                                        id={`inputProjectShowIsTheatre${index}`}
+                                        checked={show.isTheatre !== false}
+                                        onChange={(e) => updateShow(index, (copy) => { copy.isTheatre = e.target.checked; })}
+                                    />
+                                    <span className='showsViolet_track' aria-hidden='true' />
+                                    <span>LIEU DE SPECTACLE</span>
+                                </label>
+                                <p className='showsViolet_hint'>
+                                    {show.isTheatre !== false ? 'Théâtre, salle de spectacle...' : 'Autre lieu (lycée, salle polyvalente...)'}
+                                </p>
+                            </div>
+                            <div>
                                 <label htmlFor={`inputProjectShowInfos${index}`}>INFOS+</label>
                                 <input
                                     type='text'
@@ -177,6 +240,65 @@ function ShowsEditor({ showsList, setShowsList, resetSignal }) {
                                             >
                                                 +HORAIRE
                                             </button>
+                                        </div>
+                                        <div className='showsViolet showsViolet--audience'>
+                                            <label htmlFor={`inputProjectShowAudience${index}-${dateIndex}`}>PUBLIC CONCERNÉ</label>
+                                            <select
+                                                id={`inputProjectShowAudience${index}-${dateIndex}`}
+                                                value={date.audience || ''}
+                                                onChange={(e) => updateShow(index, (copy) => { copy.dates[dateIndex].audience = e.target.value; })}
+                                            >
+                                                <option value=''></option>
+                                                {AUDIENCES.map((audience) => (
+                                                    <option key={audience} value={audience}>{audience}</option>
+                                                ))}
+                                            </select>
+
+                                            {date.audience === 'tout public' && (
+                                                <>
+                                                    <p className='showsViolet_group'>BILLETTERIE</p>
+                                                    <NumberField
+                                                        label='PAYANTS'
+                                                        id={`inputProjectShowPaid${index}-${dateIndex}`}
+                                                        value={date.billetterie?.paid}
+                                                        onChange={(value) => updateShow(index, (copy) => {
+                                                            copy.dates[dateIndex].billetterie = { ...(copy.dates[dateIndex].billetterie || {}), paid: value };
+                                                        })}
+                                                    />
+                                                    <NumberField
+                                                        label='EXONÉRÉS / INVITÉS'
+                                                        id={`inputProjectShowExonere${index}-${dateIndex}`}
+                                                        value={date.billetterie?.exonere}
+                                                        onChange={(value) => updateShow(index, (copy) => {
+                                                            copy.dates[dateIndex].billetterie = { ...(copy.dates[dateIndex].billetterie || {}), exonere: value };
+                                                        })}
+                                                    />
+                                                    <p className='showsViolet_total'>TOTAL PUBLIC : {audienceTotal(date.billetterie?.paid, date.billetterie?.exonere)}</p>
+                                                </>
+                                            )}
+
+                                            {date.audience === 'scolaire' && (
+                                                <>
+                                                    <p className='showsViolet_group'>JAUGE</p>
+                                                    <NumberField
+                                                        label='NOMBRE D’ÉLÈVES'
+                                                        id={`inputProjectShowStudents${index}-${dateIndex}`}
+                                                        value={date.jauge?.students}
+                                                        onChange={(value) => updateShow(index, (copy) => {
+                                                            copy.dates[dateIndex].jauge = { ...(copy.dates[dateIndex].jauge || {}), students: value };
+                                                        })}
+                                                    />
+                                                    <NumberField
+                                                        label='NOMBRE D’ACCOMPAGNATEURS'
+                                                        id={`inputProjectShowCompanions${index}-${dateIndex}`}
+                                                        value={date.jauge?.companions}
+                                                        onChange={(value) => updateShow(index, (copy) => {
+                                                            copy.dates[dateIndex].jauge = { ...(copy.dates[dateIndex].jauge || {}), companions: value };
+                                                        })}
+                                                    />
+                                                    <p className='showsViolet_total'>TOTAL PUBLIC : {audienceTotal(date.jauge?.students, date.jauge?.companions)}</p>
+                                                </>
+                                            )}
                                         </div>
                                         <button
                                             className='projectForm_projectShowsList_container_dates_gridDisplay_singleDay_supprButton'
