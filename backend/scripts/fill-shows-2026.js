@@ -113,6 +113,21 @@ function narrowSlots(slots, row) {
   return current;
 }
 
+// Plusieurs dates vides et indiscernables (même lieu, aucun horaire) pour autant de lignes du tableau :
+// on les associe dans l'ordre (1re ligne -> 1re date). Retourne la date de cette ligne, ou null.
+function orderSlots(slots, sheetRows, row, report) {
+  const sameShow = slots.every((slot) => slot.project === slots[0].project && slot.showIndex === slots[0].showIndex);
+  if (!sameShow || slots.some((slot) => existingTimes(slot.date).length)) return null;
+  const iso = isoOf(row);
+  const sisters = sheetRows.filter((other) => isoOf(other) === iso && titleKey(other.show) === titleKey(row.show) && normalize(other.place) === normalize(row.place));
+  if (sisters.length !== slots.length) return null;
+  const slot = slots[sisters.indexOf(row)];
+  if (slot && !report.warnings.some((line) => line.startsWith(`${label(row)} : affectée`))) {
+    report.warnings.push(`${label(row)} : affectée par ordre à la date ${slot.dateIndex + 1} du lieu ${slot.showIndex + 1} (${slots.length} dates vides le même jour : à vérifier).`);
+  }
+  return slot || null;
+}
+
 /* ----------------------------------
    Modifications d'une ligne
 ---------------------------------- */
@@ -153,20 +168,23 @@ function audienceFields(row) {
   return fields;
 }
 
-// Horaires du tableau absents de la date : on remplit d'abord un horaire vide, puis on ajoute les autres
+// Horaires : si la date en a déjà, on n'y touche pas (les écarts avec le tableau sont seulement signalés) ;
+// sinon on y met ceux du tableau
 function mergedTimes(date, row) {
-  const times = (date.times || []).map((entry) => ({ ...entry }));
-  const present = new Set(existingTimes(date));
-  const missing = parseTimes(row.times).filter((time, index, all) => !present.has(time) && all.indexOf(time) === index);
-  if (!missing.length) return { times: date.times || [], added: [] };
+  const present = existingTimes(date);
+  const wanted = parseTimes(row.times).filter((time, index, all) => all.indexOf(time) === index);
+  if (present.length) {
+    return { times: date.times || [], added: [], different: wanted.filter((time) => !present.includes(time)).length > 0 ? present : [] };
+  }
+  if (!wanted.length) return { times: date.times || [], added: [], different: [] };
 
-  missing.forEach((time) => {
+  const times = (date.times || []).map((entry) => ({ ...entry }));
+  wanted.forEach((time) => {
     const blank = times.find((entry) => !normalizeTime(entry.time));
     if (blank) blank.time = time;
     else times.push({ time, timeInfos: '' });
   });
-  times.sort((a, b) => (normalizeTime(a.time) || '99:99').localeCompare(normalizeTime(b.time) || '99:99'));
-  return { times, added: missing };
+  return { times, added: wanted, different: [] };
 }
 
 const sameJson = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -199,6 +217,10 @@ function planUpdates(projects, sheetRows) {
       return;
     }
     if (slots.length > 1) slots = narrowSlots(slots, row);
+    if (slots.length > 1) {
+      const ordered = orderSlots(slots, sheetRows, row, report);
+      if (ordered) slots = [ordered];
+    }
     if (slots.length > 1) {
       const where = slots.map((slot) => `« ${slot.project.title} » lieu ${slot.showIndex + 1} date ${slot.dateIndex + 1} (${slot.show.placeName || '?'}, ${slot.show.city || '?'})`);
       report.ambiguous.push(`${label(row)} : ${slots.length} dates possibles : ${where.join(' ; ')}.`);
@@ -254,7 +276,10 @@ function planUpdates(projects, sheetRows) {
     }
 
     // date : horaires, public, billetterie ou jauge
-    const { times, added } = mergedTimes(slot.date, row);
+    const { times, added, different: keptTimes } = mergedTimes(slot.date, row);
+    if (keptTimes.length) {
+      report.warnings.push(`${label(row)} : horaires déjà saisis (${keptTimes.join(', ')}) différents du tableau (${parseTimes(row.times).join(', ')}) : conservés tels quels.`);
+    }
     if (added.length) {
       plan.$set[`${dateBase}.times`] = times;
       changes.push(`horaires : +${added.join(', ')}`);
