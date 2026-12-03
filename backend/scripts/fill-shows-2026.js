@@ -199,7 +199,8 @@ const sameRowData = (a, b) =>
 ---------------------------------- */
 
 function planUpdates(projects, sheetRows) {
-  const report = { applied: [], unmatched: [], ambiguous: [], conflicts: [], warnings: [] };
+  const report = { applied: [], created: [], unmatched: [], ambiguous: [], conflicts: [], warnings: [] };
+  const creations = []; // lignes marquées `createDate` pour lesquelles la date n'existe pas encore
 
   // 1) chaque ligne -> une date de projet
   const assigned = new Map(); // "projet|lieu|date" -> { slot, rows: [] }
@@ -215,6 +216,22 @@ function planUpdates(projects, sheetRows) {
     if (!slots.length) {
       report.unmatched.push(`${label(row)} : le projet « ${matching.map((p) => p.title).join(' / ')} » n'a aucune date le ${iso}.`);
       return;
+    }
+    if (row.createDate) {
+      // date à créer (marquée dans le tableau de données) : sauf si elle existe déjà (même horaire) -> on la remplit comme les autres
+      const wanted = parseTimes(row.times);
+      const already = slots.filter((slot) => existingTimes(slot.date).some((time) => wanted.includes(time)));
+      if (already.length === 1) slots = already;
+      else if (!already.length) {
+        const nearby = narrowSlots(slots, row);
+        const sameShow = nearby.every((slot) => slot.project === nearby[0].project && slot.showIndex === nearby[0].showIndex);
+        if (!sameShow) {
+          report.ambiguous.push(`${label(row)} : date à créer mais le lieu est ambigu (${nearby.length} possibilités).`);
+          return;
+        }
+        creations.push({ row, anchor: nearby.reduce((last, slot) => (slot.dateIndex > last.dateIndex ? slot : last)) });
+        return;
+      }
     }
     if (slots.length > 1) slots = narrowSlots(slots, row);
     if (slots.length > 1) {
@@ -236,7 +253,7 @@ function planUpdates(projects, sheetRows) {
   // 2) une date reçoit une seule ligne (ou des lignes identiques) ; sinon on ne touche à rien et on le signale
   const perProject = new Map(); // id -> { project, $set, $unset, lines: [] , showValues: Map }
   const planFor = (project) => {
-    if (!perProject.has(project._id)) perProject.set(project._id, { project, $set: {}, $unset: {}, lines: [], showValues: new Map() });
+    if (!perProject.has(project._id)) perProject.set(project._id, { project, $set: {}, $unset: {}, $push: {}, lines: [], showValues: new Map() });
     return perProject.get(project._id);
   };
 
@@ -306,10 +323,19 @@ function planUpdates(projects, sheetRows) {
     plan.lines.push(label(row));
   });
 
+  // 2 bis) dates à créer, juste après la date du même lieu
+  creations.forEach(({ row, anchor }) => {
+    const times = parseTimes(row.times).map((time) => ({ time, timeInfos: '' }));
+    const date = { day: isoOf(row), times, performancesCount: countPerformances(times), ...audienceFields(row) };
+    const plan = planFor(anchor.project);
+    plan.$push[`showsList.${anchor.showIndex}.dates`] = { $each: [date], $position: anchor.dateIndex + 1 };
+    report.created.push({ row, project: anchor.project.title, showIndex: anchor.showIndex + 1, date });
+  });
+
   // 3) uniquement les projets pour lesquels il y a quelque chose à écrire
   const updates = [...perProject.values()]
-    .filter((plan) => Object.keys(plan.$set).length || Object.keys(plan.$unset).length)
-    .map((plan) => ({ projectId: plan.project._id, title: plan.project.title, $set: plan.$set, $unset: plan.$unset }));
+    .filter((plan) => Object.keys(plan.$set).length || Object.keys(plan.$unset).length || Object.keys(plan.$push).length)
+    .map((plan) => ({ projectId: plan.project._id, title: plan.project.title, $set: plan.$set, $unset: plan.$unset, $push: plan.$push }));
 
   return { updates, report };
 }
@@ -325,6 +351,13 @@ function printReport({ updates, report }) {
     console.log(changes.length ? changes.map((change) => `    ${change}`).join('\n') : '    (déjà à jour)');
   });
 
+  if (report.created.length) {
+    console.log(`\n=== DATES CRÉÉES (${report.created.length}) ===`);
+    report.created.forEach(({ row, project, showIndex, date }) => {
+      console.log(`- ${label(row)} -> « ${project} », lieu ${showIndex} : nouvelle date ${JSON.stringify(date)}`);
+    });
+  }
+
   const sections = [
     ['INTROUVABLES', report.unmatched],
     ['AMBIGUËS (plusieurs dates possibles)', report.ambiguous],
@@ -337,7 +370,7 @@ function printReport({ updates, report }) {
     list.forEach((line) => console.log(`- ${line}`));
   });
 
-  console.log(`\nRésumé : ${report.applied.length} ligne(s) appliquée(s) sur ${rows.length}, ${updates.length} projet(s) à modifier, ` +
+  console.log(`\nRésumé : ${report.applied.length} ligne(s) appliquée(s) + ${report.created.length} date(s) créée(s) sur ${rows.length} lignes, ${updates.length} projet(s) à modifier, ` +
     `${report.unmatched.length} introuvable(s), ${report.ambiguous.length} ambiguë(s), ${report.conflicts.length} en conflit.`);
 }
 
@@ -395,10 +428,15 @@ async function main() {
     console.log(`\nSauvegarde : ${file}`);
 
     for (const update of plan.updates) {
-      const operation = { $set: update.$set };
-      if (Object.keys(update.$unset).length) operation.$unset = update.$unset;
-      const result = await Project.updateOne({ _id: update.projectId }, operation);
-      console.log(`✓ « ${update.title} » : ${Object.keys(update.$set).length} champ(s) écrit(s) (${result.modifiedCount} projet modifié).`);
+      if (Object.keys(update.$set).length || Object.keys(update.$unset).length) {
+        const operation = {};
+        if (Object.keys(update.$set).length) operation.$set = update.$set;
+        if (Object.keys(update.$unset).length) operation.$unset = update.$unset;
+        await Project.updateOne({ _id: update.projectId }, operation);
+      }
+      // les ajouts de dates se font dans une seconde opération (MongoDB refuse de modifier et d'ajouter dans le même tableau en une fois)
+      if (Object.keys(update.$push).length) await Project.updateOne({ _id: update.projectId }, { $push: update.$push });
+      console.log(`✓ « ${update.title} » : ${Object.keys(update.$set).length} champ(s) écrit(s), ${Object.keys(update.$push).length} date(s) ajoutée(s).`);
     }
   } finally {
     await mongoose.disconnect();
