@@ -86,8 +86,9 @@ export function blankShowDate() {
     };
 }
 
-/* Nombre de représentations d'une date : un par horaire renseigné (même règle que le serveur, qui le recalcule) */
-export const performancesCount = (date) => (date?.times || []).filter((entry) => entry && String(entry.time || '').trim() !== '').length;
+/* Nombre de représentations d'une date : un par horaire renseigné, 1 au minimum (même règle que le serveur, qui le recalcule) */
+export const performancesCount = (date) =>
+    Math.max(1, (date?.times || []).filter((entry) => entry && String(entry.time || '').trim() !== '').length);
 
 export function audienceTotal(first, second) {
     const numbers = [first, second].map((value) => (value === '' || value === null || value === undefined ? 0 : Number(value) || 0));

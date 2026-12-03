@@ -2,7 +2,7 @@
    statistiques (jamais affichées sur le site public).
 
    Lieu :  isTheatre (lieu de spectacle ou non, vrai par défaut), address (rue + numéro), zipCode, country (FRANCE par défaut).
-   Date :  performancesCount (nombre de représentations : horaires renseignés, calculé ici), audience ('tout public' ou 'scolaire'), puis
+   Date :  performancesCount (nombre de représentations : horaires renseignés, 1 au minimum, calculé ici), audience ('tout public' ou 'scolaire'), puis
              - tout public : billetterie { paid, exonere, total }  (payants, exonérés / invités)
              - scolaire    : jauge { students, companions, total } (élèves, accompagnateurs)
            `total` est toujours recalculé ici (somme des deux nombres) : on ne fait jamais confiance à la valeur reçue. */
@@ -42,10 +42,12 @@ function withTotal(source, [firstKey, secondKey], labels) {
   return { [firstKey]: first ?? 0, [secondKey]: second ?? 0, total: (first ?? 0) + (second ?? 0) };
 }
 
-// Nombre de représentations d'une date : un par horaire renseigné (1 le plus souvent, parfois 2 ou 3)
+// Nombre de représentations d'une date : un par horaire renseigné, avec un minimum de 1 (sans horaire, il y a quand même
+// une représentation ; 1 le plus souvent, parfois 2 ou 3)
 function countPerformances(times) {
-  if (!Array.isArray(times)) return 0;
-  return times.filter((entry) => entry && typeof entry.time === 'string' && entry.time.trim() !== '').length;
+  if (!Array.isArray(times)) return 1;
+  const filled = times.filter((entry) => entry && typeof entry.time === 'string' && entry.time.trim() !== '').length;
+  return Math.max(1, filled);
 }
 
 function cleanDate(date) {
