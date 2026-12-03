@@ -1367,6 +1367,27 @@ $showsViolet: #7b3fb5;
         font-size: 13px;
     }
 
+    // donnée calculée : affichée, jamais modifiable
+    &_count {
+        margin: 0;
+        font-size: 13px;
+        font-weight: bold;
+        color: $showsViolet;
+
+        strong {
+            margin-left: 4px;
+            font-size: 16px;
+        }
+
+        span {
+            display: block;
+            margin-top: 2px;
+            font-size: 11px;
+            font-weight: normal;
+            color: darken($showsViolet, 12%);
+        }
+    }
+
     // interrupteur (case à cocher en forme de switch)
     .showsViolet_switch {
         display: flex;

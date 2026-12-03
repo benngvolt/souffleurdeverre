@@ -2,7 +2,7 @@
    statistiques (jamais affichées sur le site public).
 
    Lieu :  isTheatre (lieu de spectacle ou non, vrai par défaut), address (rue + numéro), zipCode, country (FRANCE par défaut).
-   Date :  audience ('tout public' ou 'scolaire'), puis
+   Date :  performancesCount (nombre de représentations : horaires renseignés, calculé ici), audience ('tout public' ou 'scolaire'), puis
              - tout public : billetterie { paid, exonere, total }  (payants, exonérés / invités)
              - scolaire    : jauge { students, companions, total } (élèves, accompagnateurs)
            `total` est toujours recalculé ici (somme des deux nombres) : on ne fait jamais confiance à la valeur reçue. */
@@ -42,14 +42,21 @@ function withTotal(source, [firstKey, secondKey], labels) {
   return { [firstKey]: first ?? 0, [secondKey]: second ?? 0, total: (first ?? 0) + (second ?? 0) };
 }
 
+// Nombre de représentations d'une date : un par horaire renseigné (1 le plus souvent, parfois 2 ou 3)
+function countPerformances(times) {
+  if (!Array.isArray(times)) return 0;
+  return times.filter((entry) => entry && typeof entry.time === 'string' && entry.time.trim() !== '').length;
+}
+
 function cleanDate(date) {
   if (!date || typeof date !== 'object') return date;
 
-  const { audience: rawAudience, billetterie, jauge, ...rest } = date;
+  // la valeur reçue est ignorée : le nombre est toujours recalculé
+  const { audience: rawAudience, billetterie, jauge, performancesCount, ...rest } = date;
   const audience = isEmpty(rawAudience) ? undefined : rawAudience;
   if (audience !== undefined && !AUDIENCES.includes(audience)) fail('Public concerné invalide (« tout public » ou « scolaire »).');
 
-  const cleaned = { ...rest };
+  const cleaned = { ...rest, performancesCount: countPerformances(rest.times) };
   if (audience) cleaned.audience = audience;
 
   // seul le bloc correspondant au public choisi est conservé
@@ -89,4 +96,4 @@ function cleanShowsList(showsList) {
   return showsList.map(cleanShow);
 }
 
-module.exports = { cleanShowsList, AUDIENCES, DEFAULT_COUNTRY };
+module.exports = { cleanShowsList, countPerformances, AUDIENCES, DEFAULT_COUNTRY };

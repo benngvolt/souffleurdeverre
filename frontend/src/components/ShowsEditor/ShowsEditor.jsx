@@ -6,6 +6,7 @@ import {
     audienceTotal,
     blankShow,
     blankShowDate,
+    performancesCount,
     getShowSortDate,
     isBlankShow,
     sortByDate,
@@ -242,6 +243,10 @@ function ShowsEditor({ showsList, setShowsList, resetSignal }) {
                                             </button>
                                         </div>
                                         <div className='showsViolet showsViolet--audience'>
+                                            <p className='showsViolet_count'>
+                                                NOMBRE DE REPRÉSENTATIONS : <strong>{performancesCount(date)}</strong>
+                                                <span>(calculé d’après les horaires)</span>
+                                            </p>
                                             <label htmlFor={`inputProjectShowAudience${index}-${dateIndex}`}>PUBLIC CONCERNÉ</label>
                                             <select
                                                 id={`inputProjectShowAudience${index}-${dateIndex}`}

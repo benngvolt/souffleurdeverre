@@ -70,6 +70,8 @@ const projectSchema = mongoose.Schema({
                 ],
                 // Données pour le bilan et les statistiques (jamais affichées sur le site) :
                 // public concerné, puis billetterie (tout public) ou jauge (scolaire) ; `total` = somme des deux nombres
+                // nombre de représentations de cette date = nombre d'horaires renseignés (calculé par le serveur)
+                performancesCount: {type: Number, min: 0, required: false},
                 audience: {type: String, enum: ['tout public', 'scolaire'], required: false},
                 billetterie: {
                     paid: {type: Number, min: 0, required: false},
