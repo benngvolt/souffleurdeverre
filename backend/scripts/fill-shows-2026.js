@@ -221,7 +221,10 @@ function planUpdates(projects, sheetRows) {
       // date à créer (marquée dans le tableau de données) : sauf si elle existe déjà (même horaire) -> on la remplit comme les autres
       const wanted = parseTimes(row.times);
       const already = slots.filter((slot) => existingTimes(slot.date).some((time) => wanted.includes(time)));
-      if (already.length === 1) slots = already;
+      if (already.length === 1) {
+        slots = already;
+        report.warnings.push(`${label(row)} : une date du ${iso} contient déjà l'horaire ${wanted.join(', ')} (date ${already[0].dateIndex + 1} du lieu ${already[0].showIndex + 1}, horaires saisis : ${existingTimes(already[0].date).join(', ')}) : aucune date créée, cette date est remplie.`);
+      }
       else if (!already.length) {
         const nearby = narrowSlots(slots, row);
         const sameShow = nearby.every((slot) => slot.project === nearby[0].project && slot.showIndex === nearby[0].showIndex);
@@ -239,8 +242,9 @@ function planUpdates(projects, sheetRows) {
       if (ordered) slots = [ordered];
     }
     if (slots.length > 1) {
-      const where = slots.map((slot) => `« ${slot.project.title} » lieu ${slot.showIndex + 1} date ${slot.dateIndex + 1} (${slot.show.placeName || '?'}, ${slot.show.city || '?'})`);
-      report.ambiguous.push(`${label(row)} : ${slots.length} dates possibles : ${where.join(' ; ')}.`);
+      const where = slots.map((slot) => `« ${slot.project.title} » lieu ${slot.showIndex + 1} date ${slot.dateIndex + 1} (${slot.show.placeName || '?'}, ${slot.show.city || '?'}) horaires saisis : ${existingTimes(slot.date).join(', ') || 'aucun'}`);
+      const wantedTimes = parseTimes(row.times).join(', ') || 'aucun';
+      report.ambiguous.push(`${label(row)} (horaires du tableau : ${wantedTimes}) : ${slots.length} dates possibles : ${where.join(' ; ')}.`);
       return;
     }
 
@@ -263,7 +267,7 @@ function planUpdates(projects, sheetRows) {
     if (different.length) {
       report.conflicts.push(
         `« ${slot.project.title} » le ${isoOf(row)} (lieu ${slot.showIndex + 1}, date ${slot.dateIndex + 1}) : ${slotRows.map(label).join(' ET ')} ` +
-          `correspondent à la MÊME date mais avec des données différentes (une date n'a qu'un public et une jauge). Rien n'est appliqué : à traiter à la main.`
+          `correspondent à la MÊME date (horaires saisis : ${existingTimes(slot.date).join(', ') || 'aucun'}) mais avec des données différentes (une date n'a qu'un public et une jauge). Rien n'est appliqué : à traiter à la main.`
       );
       return;
     }
