@@ -2,7 +2,7 @@
    Servent à compléter les dates déjà présentes dans les projets (voir scripts/fill-shows-2026.js). Les colonnes de
    commentaires et les totaux du tableau ne sont pas repris : le total est recalculé par l'application.
    sheetRow : numéro de la ligne dans l'onglet. Pour un public « tout public » seuls paid / exonere comptent,
-   pour un public « scolaire » seuls students / companions (le script ignore les autres colonnes).
+   pour un public « scolaire » seuls students / companions / exonere (le script ignore paid, et students / companions pour un tout public).
    createDate : la date n'existe pas encore dans les projets, le script la crée (uniquement pour les lignes marquées). */
 const rows = [
   {

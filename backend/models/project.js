@@ -81,6 +81,7 @@ const projectSchema = mongoose.Schema({
                 jauge: {
                     students: {type: Number, min: 0, required: false},
                     companions: {type: Number, min: 0, required: false},
+                    exonere: {type: Number, min: 0, required: false},
                     total: {type: Number, min: 0, required: false}
                 }
             }

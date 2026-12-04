@@ -301,6 +301,14 @@ function ShowsEditor({ showsList, setShowsList, resetSignal }) {
                                                             copy.dates[dateIndex].jauge = { ...(copy.dates[dateIndex].jauge || {}), companions: value };
                                                         })}
                                                     />
+                                                    <NumberField
+                                                        label='EXONÉRÉS'
+                                                        id={`inputProjectShowJaugeExonere${index}-${dateIndex}`}
+                                                        value={date.jauge?.exonere}
+                                                        onChange={(value) => updateShow(index, (copy) => {
+                                                            copy.dates[dateIndex].jauge = { ...(copy.dates[dateIndex].jauge || {}), exonere: value };
+                                                        })}
+                                                    />
                                                     <p className='showsViolet_total'>TOTAL PUBLIC : {audienceTotal(date.jauge?.students, date.jauge?.companions)}</p>
                                                 </>
                                             )}

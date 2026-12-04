@@ -72,7 +72,8 @@ export function blankShow() {
 }
 
 /* Public concerné d'une date de représentation : « tout public » (billetterie) ou « scolaire » (jauge).
-   Le total est la somme des deux nombres ; le serveur le recalcule à l'enregistrement. */
+   Le total est la somme des deux nombres (billetterie : payants + exonérés ; jauge : élèves + accompagnateurs, les exonérés de la jauge
+   n'y sont pas ajoutés) ; le serveur le recalcule à l'enregistrement. */
 export const AUDIENCES = ['tout public', 'scolaire'];
 
 export function blankShowDate() {
@@ -82,7 +83,7 @@ export function blankShowDate() {
         times: [{ time: '', timeInfos: '' }],
         audience: '',
         billetterie: { paid: '', exonere: '' },
-        jauge: { students: '', companions: '' },
+        jauge: { students: '', companions: '', exonere: '' },
     };
 }
 

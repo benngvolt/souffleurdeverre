@@ -4,7 +4,7 @@
 // son jour, son mois et le nom du spectacle, puis seuls ces champs sont renseignés :
 //   lieu (placeName), adresse, code postal, commune, isTheatre (X dans la colonne Théâtre),
 //   horaires (ajoutés s'ils n'y sont pas déjà), public (tout public / scolaire),
-//   tout public : payants + exonérés ; scolaire : élèves + accompagnateurs (les autres colonnes sont ignorées).
+//   tout public : payants + exonérés ; scolaire : élèves + accompagnateurs + exonérés (les autres colonnes sont ignorées).
 //
 //   node scripts/fill-shows-2026.js --uri <mongodb-uri>                       SIMULATION : rapport détaillé, rien n'est écrit
 //   node scripts/fill-shows-2026.js --uri <mongodb-uri> --confirm             écrit les modifications dans la base
@@ -161,10 +161,10 @@ function audienceFields(row) {
     const exonere = row.exonere || 0;
     fields.billetterie = { paid, exonere, total: paid + exonere };
   }
-  if (row.audience === 'scolaire' && (row.students !== null || row.companions !== null)) {
+  if (row.audience === 'scolaire' && (row.students !== null || row.companions !== null || row.exonere !== null)) {
     const students = row.students || 0;
     const companions = row.companions || 0;
-    fields.jauge = { students, companions, total: students + companions };
+    fields.jauge = { students, companions, ...(row.exonere !== null ? { exonere: row.exonere } : {}), total: students + companions }; // exonérés : en plus, hors du total
   }
   return fields;
 }
@@ -188,7 +188,11 @@ function mergedTimes(date, row) {
   return { times, added: wanted, different: [] };
 }
 
-const sameJson = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+// comparaison indépendante de l'ordre des clés (MongoDB ne renvoie pas toujours les champs dans l'ordre où on les écrit)
+const stable = (value) => JSON.stringify(value, (key, item) => (item && typeof item === 'object' && !Array.isArray(item)
+  ? Object.keys(item).sort().reduce((sorted, name) => ({ ...sorted, [name]: item[name] }), {})
+  : item));
+const sameJson = (a, b) => stable(a) === stable(b);
 const sameRowData = (a, b) =>
   sameJson(
     [a.place, a.address, a.zipCode, a.city, a.isTheatre, a.times, a.audience, a.paid, a.exonere, a.students, a.companions],
