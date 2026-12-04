@@ -967,6 +967,15 @@
                 }
             }
 
+            &_cancel {
+                border: 1px solid $colorDarkGrey !important;
+
+                @include hoverable {
+                    background-color: $colorDarkGrey !important;
+                    color: $colorLightGrey !important;
+                }
+            }
+
             &_delete {
                 color: $colorOne !important;
                 border: 1px solid $colorOne !important;

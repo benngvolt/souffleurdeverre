@@ -130,6 +130,7 @@ function ProjectForm({
     // Incrémentés quand une section est restaurée/validée : les éditeurs de lieux referment alors leur formulaire
     const [residenciesResetSignal, setResidenciesResetSignal] = useState(0);
     const [showsResetSignal, setShowsResetSignal] = useState(0);
+    const closeShowsEditorAfterSaveRef = useRef(false); // vrai si l'enregistrement vient du formulaire d'un lieu
 
     /* ------------------------
     ----- CHAMPS SIMPLES ------
@@ -487,7 +488,7 @@ function ProjectForm({
         setSaveVersion((version) => version + 1);
     }
 
-    async function saveProject({ closeAfter = false } = {}) {
+    async function saveProject({ closeAfter = false, closeShowsEditor = false } = {}) {
         if (proSpaceStatus !== 'ready') {
             showSaveStatus('error', "L'espace pro n'est pas chargé : patientez un instant ou rouvrez le projet avant d'enregistrer.");
             return;
@@ -630,6 +631,9 @@ function ProjectForm({
                 setShowsList(keptShows);
                 setShowsResetSignal((signal) => signal + 1);
             }
+
+            // ENREGISTRER du formulaire d'un lieu : retour à la liste des représentations une fois enregistré
+            if (closeShowsEditor) setShowsResetSignal((signal) => signal + 1);
 
             await refreshFromServer(projectId);
             hideLoader();
@@ -1195,6 +1199,10 @@ function ProjectForm({
                     showsList={showsList}
                     setShowsList={setShowsList}
                     resetSignal={showsResetSignal}
+                    onSave={() => {
+                        closeShowsEditorAfterSaveRef.current = true;
+                        setSaveConfirmOpen(true);
+                    }}
                 />
             </div>
 
@@ -1429,8 +1437,11 @@ function ProjectForm({
             <ConfirmBox
                 confirmBoxState={saveConfirmOpen}
                 question='Enregistrer les modifications du projet ?'
-                affirmativeChoice={() => saveProject()}
-                negativeChoice={() => setSaveConfirmOpen(false)}
+                affirmativeChoice={() => saveProject({ closeShowsEditor: closeShowsEditorAfterSaveRef.current })}
+                negativeChoice={() => {
+                    closeShowsEditorAfterSaveRef.current = false;
+                    setSaveConfirmOpen(false);
+                }}
             />
 
             {leavePromptOpen && (

@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import ConfirmBox from '../ConfirmBox/ConfirmBox';
 import DateInputSwitch from '../DateInputSwitch/DateInputSwitch';
 import EditableItemList from '../EditableItemList/EditableItemList';
 import {
@@ -35,12 +36,22 @@ function NumberField({ label, id, value, onChange }) {
 // Représentations d'un projet : liste de résumés par défaut, formulaire complet (lieu, dates,
 // horaires) au clic sur "modifier" ou "ajouter". Les champs écrivent directement dans la liste
 // du parent : "retour à la liste" ne perd jamais de saisie.
-function ShowsEditor({ showsList, setShowsList, resetSignal }) {
+// En bas du formulaire : ENREGISTRER (enregistre le projet, via `onSave`, puis revient à la liste) et
+// ANNULER (après confirmation, remet le lieu dans l'état où il était à l'ouverture et revient à la liste).
+function ShowsEditor({ showsList, setShowsList, resetSignal, onSave }) {
     const [editing, setEditing] = useState(null); // { index, isNew } | null
+    const [cancelConfirmOpen, setCancelConfirmOpen] = useState(false);
+    const startShowRef = useRef(null); // le lieu tel qu'il était à l'ouverture du formulaire (null pour un ajout)
 
     useEffect(() => {
         setEditing(null);
+        setCancelConfirmOpen(false);
     }, [resetSignal]);
+
+    function openEditor(index, isNew) {
+        startShowRef.current = isNew ? null : structuredClone(showsList[index]);
+        setEditing({ index, isNew });
+    }
 
     // Copie profonde du lieu modifié : on ne mute jamais l'état React (ni les instantanés Valider/Annuler)
     function updateShow(index, mutate) {
@@ -59,7 +70,7 @@ function ShowsEditor({ showsList, setShowsList, resetSignal }) {
     }
 
     function handleAdd() {
-        setEditing({ index: showsList.length, isNew: true });
+        openEditor(showsList.length, true);
         setShowsList((previous) => [...previous, blankShow()]);
     }
 
@@ -71,8 +82,16 @@ function ShowsEditor({ showsList, setShowsList, resetSignal }) {
         setEditing(null);
     }
 
-    function handleDelete(index) {
-        removeShow(index);
+    // ANNULER confirmé : un ajout disparaît, un lieu modifié retrouve ses valeurs d'origine
+    function cancelEditing() {
+        if (!editing) return;
+        const { index, isNew } = editing;
+        if (isNew) {
+            removeShow(index);
+        } else if (startShowRef.current) {
+            const original = startShowRef.current;
+            setShowsList((previous) => previous.map((show, i) => (i === index ? structuredClone(original) : show)));
+        }
         setEditing(null);
     }
 
@@ -335,13 +354,20 @@ function ShowsEditor({ showsList, setShowsList, resetSignal }) {
                 </div>
 
                 <div className='projectForm_itemEditor_actions'>
-                    <button type='button' className='projectForm_itemEditor_actions_done' onClick={closeEditor}>
-                        TERMINER
+                    <button type='button' className='projectForm_itemEditor_actions_done' onClick={onSave}>
+                        ENREGISTRER
                     </button>
-                    <button type='button' className='projectForm_itemEditor_actions_delete' onClick={() => handleDelete(index)}>
-                        SUPPRIMER LE LIEU
+                    <button type='button' className='projectForm_itemEditor_actions_cancel' onClick={() => setCancelConfirmOpen(true)}>
+                        ANNULER
                     </button>
                 </div>
+
+                <ConfirmBox
+                    confirmBoxState={cancelConfirmOpen}
+                    question='Quitter sans enregistrer ? Les modifications de ce lieu seront perdues.'
+                    affirmativeChoice={cancelEditing}
+                    negativeChoice={() => setCancelConfirmOpen(false)}
+                />
             </div>
         );
     }
@@ -351,7 +377,7 @@ function ShowsEditor({ showsList, setShowsList, resetSignal }) {
         key: index,
         title: [item.city, item.placeName].filter(Boolean).join(' — ') || 'Lieu sans nom',
         subtitle: summarizeShowDates(item.dates) || 'Dates à définir',
-        onEdit: () => setEditing({ index, isNew: false }),
+        onEdit: () => openEditor(index, false),
         onDelete: () => removeShow(index),
     }));
 
